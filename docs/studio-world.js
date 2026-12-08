@@ -12,6 +12,10 @@ const CLAY = ['#7D412C', '#A85B40', '#CE7D5E', '#E8A489'];
 const LEAF = ['#2F4F2D', '#497344', '#68965E', '#8BB87C'];
 const WATER = ['#4A857E', '#6BA8A0', '#93CCC4', '#D6F2EC'];
 const SKY = ['#294551', '#407284', '#75AEC2', '#BCE4E9'];
+const SAKURA = ['#65364C', '#A34F70', '#D87C9D', '#F2ADC5', '#FFD9E1', '#FFF0D8'];
+const CEDAR = ['#553927', '#84563A', '#AD7752', '#DFA777'];
+const ROOF = ['#602B32', '#8E3941', '#BD5354', '#E77F69'];
+const SLATE = ['#263F3D', '#43625F', '#68847A', '#9BAA90'];
 const ENTRANCE = { x: 158, y: 202 };
 const STEPS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 const NEAR = 1.3 * TILE;
@@ -144,42 +148,60 @@ function frameArt(p, x, y, kind, w = 19, h = 13) {
   }
 }
 
-function windowTile(p, x, y) {
+function shoji(p, x, y) {
   const { rect } = p;
-  volume(p, x, y, 22, 15, 1, INK);
-  rect(SKY[1], x + 2, y + 2, 18, 10);
-  rect(SKY[2], x + 3, y + 3, 16, 7);
-  rect(SKY[3], x + 4, y + 4, 8);
-  rect(SKY[3], x + 8, y + 5, 3);
-  rect(LEAF[2], x + 3, y + 9, 16, 2);
-  rect(INK[2], x + 10, y + 2, 2, 11);
-  rect(PAPER[0], x, y + 13, 22, 2);
+  volume(p, x, y, 22, 15, 1, CEDAR);
+  rect('#EFC793', x + 2, y + 2, 18, 10);
+  rect('#FAE6C1', x + 3, y + 3, 17, 8);
+  for (const dx of [7, 11, 15]) rect(CEDAR[2], x + dx, y + 2, 1, 10);
+  for (const dy of [5, 8]) rect(CEDAR[2], x + 2, y + dy, 18);
+  rect(CEDAR[3], x + 1, y + 13, 20);
 }
 
-function tree(p, shade) {
+function blossom(p, x, y, bright) {
   const { rect } = p;
-  rect('#537A48', 3, 34, 29, 4);
-  rect('#537A48', 8, 32, 27, 8);
-  rect(INK[0], 14, 22, 8, 15);
-  rect(WOOD[1], 16, 22, 4, 14);
-  rect(WOOD[2], 16, 24, 2, 9);
-  rect(LEAF[0], 2, 10, 31, 16);
-  rect(LEAF[0], 7, 5, 23, 25);
-  rect(LEAF[0], 13, 2, 13, 30);
-  rect(LEAF[0], 0, 16, 35, 7);
-  rect(LEAF[1], 4, 10, 26, 15);
-  rect(LEAF[1], 9, 6, 19, 22);
-  rect(LEAF[1], 2, 16, 31, 6);
-  rect(LEAF[2], 7, 9, 19, 12);
-  rect(LEAF[2], 12, 5, 12, 6);
-  rect(LEAF[2], 5, 14, 7, 6);
-  rect(LEAF[2], 23, 13, 6, 7);
-  for (const [x, y] of [[13, 7], [9, 11], [20, 11], [5, 15], [24, 16], [15, 17], [26, 21], [9, 23]]) {
-    rect(LEAF[3], x, y, 3); rect(LEAF[3], x + 1, y - 1, 1);
-    if (shade && x % 2) rect(LIME[2], x + 2, y + 2, 2);
+  rect(bright ? SAKURA[4] : SAKURA[3], x - 1, y, 3);
+  rect(bright ? SAKURA[5] : SAKURA[4], x, y - 1, 1, 3);
+  rect(SAKURA[2], x + 1, y + 1, 1);
+}
+
+function cherry(p, frame) {
+  const { rect } = p;
+  rect('#527849', 5, 36, 31, 3);
+  rect('#47673F', 10, 37, 27, 4);
+  rect(CEDAR[0], 17, 19, 7, 21);
+  rect(CEDAR[1], 18, 21, 4, 17);
+  rect(CEDAR[3], 19, 25, 1, 10);
+  rect(CEDAR[0], 12, 23, 8, 4); rect(CEDAR[0], 22, 21, 8, 4);
+  rect(CEDAR[0], 9, 20, 5, 5); rect(CEDAR[0], 28, 17, 4, 6);
+  // Copas escalonadas y racimos dibujados con píxeles de color.
+  for (const [x, y, w, h] of [[2, 11, 17, 16], [8, 5, 23, 20], [17, 1, 17, 24], [26, 8, 15, 19], [12, 12, 23, 18]]) {
+    rect(SAKURA[0], x + 3, y, w - 6, h);
+    rect(SAKURA[0], x, y + 3, w, h - 6);
+    rect(SAKURA[1], x + 3, y + 1, w - 6, h - 3);
+    rect(SAKURA[2], x + 1, y + 4, w - 2, h - 8);
+    rect(SAKURA[3], x + 4, y + 2, w - 8, h - 9);
+    rect(SAKURA[2], x + 5, y + h - 6, w - 9, 3);
   }
-  rect(LEAF[0], 12, 28, 4);
-  rect(LEAF[0], 22, 27, 5);
+  for (const [x, y] of [[7,15],[11,10],[13,20],[17,7],[20,13],[25,5],[28,10],[32,14],[36,12],[35,21],[24,22],[21,19],[17,24],[28,25],[31,17],[10,23]]) blossom(p, x, y, (x + y) % 3 !== 0);
+  rect(SAKURA[4], 5 + frame, 29 + frame, 2);
+  rect(SAKURA[3], 32 - frame, 32 + frame, 2);
+  rect(SAKURA[4], 11 - frame, 35, 1);
+}
+
+function bonsai(p, variant) {
+  const { rect } = p;
+  volume(p, 1, 14, 20, 6, 2, variant ? CLAY : SKY);
+  rect(PAPER[2], 5, 19, 3); rect(PAPER[2], 15, 19, 3);
+  rect(CEDAR[0], 8, 11, 4, 5); rect(WOOD[1], 9, 12, 2, 3);
+  rect(CEDAR[0], 10, 8, 5, 4); rect(WOOD[1], 11, 9, 3, 2);
+  rect(CEDAR[0], 13, 6, 3, 4);
+  for (const [x, y, w] of [[1, 8, 9], [9, 2, 11], [11, 7, 10]]) {
+    rect(LEAF[0], x, y + 1, w, 4);
+    rect(LEAF[1], x + 1, y, w - 2, 4);
+    rect(LEAF[2], x + 2, y + 1, w - 5, 2);
+    rect(LEAF[3], x + 3, y, 3);
+  }
 }
 
 function lantern(p, x, y) {
@@ -354,8 +376,13 @@ const OBJECTS = [
       [[Math.floor((x + 13) / TILE), Math.floor((y + 19) / TILE)]], p => display(p, index),
       { panel: 'caso', projectKey: key, actionLabel: name })
   ),
-  object('cipres-oeste', 2, 105, 36, 40, 143, [[1, 8]], p => tree(p, true)),
-  object('cipres-este', 279, 108, 36, 40, 146, [[18, 8], [18, 9]], p => tree(p, false)),
+  object('cerezo-oeste', 0, 102, 42, 42, 142, [[1, 8]], cherry, { animated: true }),
+  object('cerezo-este', 277, 105, 42, 42, 146, [[18, 8], [18, 9]], cherry, { animated: true }),
+  object('cerezo-del-puente', 96, 111, 42, 42, 151, [[7, 9]], cherry, { animated: true }),
+  object('cerezo-de-la-ribera', 207, 154, 42, 42, 193, [], cherry, { animated: true }),
+  ...[[22, 49, 0], [270, 83, 1], [124, 151, 0], [167, 128, 1], [205, 117, 0]].map(
+    ([x, y, variant]) => object('', x, y, 22, 21, y + 19, [], p => bonsai(p, variant))
+  ),
   object('mesa-patio', 51, 127, 39, 28, 152, [[3, 9], [4, 9], [5, 9]], coffee,
     { animated: true, actionLabel: 'Mesa del patio', message: 'Hay café recién hecho y una libreta abierta para las ideas que llegan al patio.' }),
   object('estanque', 252, 143, 53, 29, 168, [[16, 9], [17, 9], [16, 10], [17, 10], [18, 10]], pond,
@@ -364,7 +391,7 @@ const OBJECTS = [
     { actionLabel: 'Placa PQ', message: 'PQ · Estudio de Paola Quezada. Cruza el pórtico para visitar el taller y la galería.' }),
   object('contacto', 186, 127, 25, 29, 153, [[12, 9]], mailbox,
     { flag: true, panel: 'contacto', actionLabel: 'Buzón de correspondencia', anchorX: 195 }),
-  ...[[31, 6], [132, 17], [166, 31], [286, 31], [291, 91], [96, 110], [274, 110]].map(
+  ...[[133, 34], [292, 89], [91, 110], [273, 110]].map(
     ([x, y]) => object('', x, y, 12, 13, y + 13, [], p => pot(p, 0, 0))
   ),
   ...[[138, 167], [173, 167], [138, 186], [173, 186]].map(
@@ -375,34 +402,51 @@ const STATIONS = OBJECTS.filter(o => o.actionLabel);
 const anchor = o => o.anchorX ?? o.x + Math.floor(o.w / 2);
 
 function drawLintel(p) {
-  p.rect(INK[0], 140, 101, 40, 4);
-  p.rect(INK[3], 141, 101, 38, 2);
-  p.rect(PAPER[0], 146, 103, 28);
+  const { rect } = p;
+  rect(INK[0], 139, 98, 42, 5);
+  rect(SLATE[1], 141, 98, 38, 2);
+  rect(CEDAR[2], 141, 101, 38, 2);
+  // Noren corto, con abertura central sobre el genkan.
+  for (const x of [146, 155, 166]) {
+    rect(SAKURA[0], x, 103, 8, 5);
+    rect(SAKURA[2], x + 1, 103, 6, 4);
+    rect(SAKURA[3], x + 2, 104, 3);
+  }
 }
 
 function drawArchitecture(p) {
   const { rect } = p;
   // Muros seccionados, zoclo y alféizar.
-  rect('#456543', 14, 12, 291, 23);
-  rect(INK[0], 15, 11, 290, 23);
-  rect(INK[3], 16, 12, 288, 5);
-  rect(PAPER[0], 18, 18, 284, 13);
-  rect(PAPER[1], 18, 18, 284, 9);
-  rect(INK[2], 18, 31, 284, 2);
-  for (let x = 19; x < 300; x += 11) rect(PAPER[2], x, 18, 8);
+  rect('#537247', 11, 13, 298, 23);
+  rect(CEDAR[0], 15, 12, 290, 22);
+  rect('#D3B58F', 18, 17, 284, 14);
+  rect('#ECD1AA', 18, 18, 284, 9);
+  rect(CEDAR[1], 18, 31, 284, 2);
+  for (let x = 19; x < 299; x += 11) rect('#FAE4C5', x, 18, 8);
+  // Teja acanalada sobre el muro norte.
+  rect(INK[0], 13, 1, 294, 15);
+  rect(ROOF[0], 14, 2, 292, 12);
+  rect(ROOF[2], 18, 2, 284, 2);
+  for (let x = 16; x < 304; x += 7) {
+    rect(ROOF[1], x, 4, 4, 9);
+    rect(ROOF[2], x + 2, 4, 1, 8);
+    rect(ROOF[3], x + 1, 12, 3);
+  }
+  rect(ROOF[2], 10, 7, 6); rect(ROOF[2], 304, 7, 6);
+  rect(INK[0], 8, 8, 8, 3); rect(INK[0], 304, 8, 8, 3);
   trim(p, 15, 19, 5, 89);
   trim(p, 300, 19, 5, 89);
   rect(INK[3], 15, 34, 1, 70); rect(INK[3], 303, 34, 1, 70);
   rect('#89A082', 20, 34, 117, 2); rect('#89A082', 177, 34, 123, 2);
-  windowTile(p, 21, 18); windowTile(p, 111, 18); windowTile(p, 275, 16);
+  shoji(p, 21, 18); shoji(p, 111, 18); shoji(p, 275, 16);
   for (const [x, kind] of [[179, 0], [202, 1], [225, 2], [248, 3]]) frameArt(p, x, 16, kind);
   for (const x of [186, 209, 232, 255]) {
     rect(INK[0], x, 12, 6, 2); rect(LIME[3], x + 1, 14, 4);
   }
   trim(p, 143, 16, 5, 65);
   trim(p, 172, 16, 5, 65);
-  rect(INK[0], 147, 17, 25, 15);
-  rect(INK[2], 149, 18, 21, 11);
+  rect(CEDAR[0], 147, 17, 25, 15);
+  rect(SLATE[0], 149, 18, 21, 11);
   letters(p, 'PQ', 156, 21, LIME[2]);
 
   // Tapete tejido, veta y flecos.
@@ -419,11 +463,12 @@ function drawArchitecture(p) {
 
   for (const [x, width, name] of [[15, 129, 'TALLER'], [176, 129, 'GALERIA']]) {
     rect(LEAF[1], x + 2, 119, width, 5);
-    volume(p, x, 106, width, 15, 4, INK);
-    rect(INK[3], x + 5, 113, width - 10, 2);
-    rect(INK[0], x + 26, 108, name.length * 4 + 7, 11);
+    volume(p, x, 106, width, 15, 4, CEDAR);
+    rect(CEDAR[3], x + 4, 111, width - 8);
+    rect(CEDAR[2], x + 5, 113, width - 10, 2);
+    rect(SLATE[0], x + 26, 108, name.length * 4 + 7, 11);
     letters(p, name, x + 30, 111, PAPER[2]);
-    for (let i = 58; i < width - 5; i += 7) rect(INK[2], x + i, 115, 4);
+    for (let i = 58; i < width - 5; i += 7) rect(CEDAR[1], x + i, 115, 4);
   }
   // Pórtico abierto con pilares y umbral.
   rect(INK[0], 140, 103, 6, 18); rect(INK[0], 174, 103, 6, 18);
@@ -434,6 +479,11 @@ function drawArchitecture(p) {
   drawLintel(p);
   for (const x of [15, 282]) {
     for (let i = 0; i < 4; i++) { rect(LEAF[1], x + i * 5, 127, 6, 5); rect(LEAF[3], x + i * 5, 128, 3); }
+  }
+
+  for (const [x, y] of [[18,153],[45,171],[107,126],[120,145],[132,165],[182,137],[220,165],[235,154],[246,175],[294,139],[307,169],[113,193],[191,195]]) {
+    blossom(p, x, y, true);
+    rect(SAKURA[3], x + 4, y + 2, 1);
   }
 
   // Riberas, puente y remates de tablón.
@@ -455,39 +505,37 @@ function drawArchitecture(p) {
 
 function avatar(p, direction, frame) {
   const { rect, pixels } = p;
-  const hair = '#382926';
-  const hairLight = '#674536';
-  const skin = '#E9B58F';
-  const isSide = direction === 'left' || direction === 'right';
+  const hair = '#3D2636';
+  const hairLight = '#845266';
+  const skin = '#F2BF9D';
+  const side = direction === 'left' || direction === 'right';
   const feet = frame === 1 ? [17, 20] : frame === 2 ? [20, 17] : [19, 19];
   rect('#28483880', 3, 21, 10, 2); rect('#28483880', 1, 22, 14, 1);
   for (const [index, x] of [5, 9].entries()) {
     rect(INK[0], x, 17, 3, feet[index] - 15);
-    rect(INK[2], x + 1, 17, 1, feet[index] - 16);
-    rect(CLAY[3], x + 1, feet[index] + 1, 2);
+    rect(PAPER[2], x + 1, 18, 1, feet[index] - 17);
+    rect(SAKURA[2], x + 1, feet[index] + 1, 2);
   }
+  const colors = { '#': INK[0], r: hair, h: hairLight, c: SAKURA[2], m: SAKURA[4], s: skin,
+    w: PAPER[3], t: INK[2], g: INK[3], y: LIME[2] };
   pixels([
-    '...######...', '..#pppppp#..', '.#paaaaaap#.', '.#paiaiaap#.',
-    '.#aaiaiaaa#.', '..#aiiaa##..', '...#iiii#...'
-  ], { '#': INK[0], p: PAPER[3], a: PAPER[1], i: INK[1] }, 2, 11);
-  if (direction !== 'up') {
-    rect(LIME[0], isSide ? 7 : 8, 13, 1, 4);
-    rect(LIME[2], isSide ? 5 : 4, 16, 4, 3);
-    rect(LIME[1], isSide ? 5 : 4, 18, 4);
-    rect(LIME[3], isSide ? 6 : 5, 16, 2);
-  }
+    '...######...', '..#wwwwww#..', '.#mwwwwwwm#.', '.#ctwtwtwc#.',
+    '.#cttttttc#.', '..#gtyttg#..', '..#ggttgg#..', '...######...'
+  ], colors, 2, 10);
   const face = direction === 'up' ? [
-    '...######...', '..#rrrrrr#..', '.#rrhhhrrr#.', '.#rhhrrrrr#.', '.#rhhrrrrr#.',
-    '.#rrrrrrrr#.', '.#rrrrrrrr#.', '.#rrrrrrrr#.', '..#rr##rr#..', '...######...'
-  ] : isSide ? [
-    '...######...', '..#rrrrrr#..', '.#rrrhrrrr#.', '.#rhhrrrss#.', '.#rrrrss#s#.',
-    '.#rrrrss###.', '.#rrrrsssss#', '.#rrrrsssc#.', '..#rrsss##..', '...#####....'
+    '.....####.....', '...##rrrr##...', '..#rrhrrhrr#..', '..#rrhrrrrr#..',
+    '.##rrrrrrrr##.', '#m#rrrrrrrr#m#', '#r#rrrrrrrr#r#', '#r#rhrrrrhr#r#',
+    '.##rrrrrrrr##.', '..##rrrrrr##..', '....######....'
+  ] : side ? [
+    '.....####.....', '...##rrrr##...', '..#rrhrrrrr#..', '..#rrrrrrr#s#.',
+    '.##rrrrrrss##.', '#m#rrrrrss#s#.', '#r#rrrrsssssc#', '#r#rrrsssss##.',
+    '.##rrrssss#...', '..###sss##....', '.....###......'
   ] : [
-    '...######...', '..#rrrrrr#..', '.#rrhhhrrr#.', '.#rhrrrrrr#.', '.#rrrsssrr#.',
-    '.#ra#a#a#r#.', '.#rss#sssr#.', '.#rsscsssr#.', '..#rsssr#...', '...#####....'
+    '.....####.....', '...##rrrr##...', '..#rrhrrhrr#..', '..#rrrsrrsr#..',
+    '.##rrssssrr##.', '#m#rssssssr#m#', '#r#rs#ss#sr#r#', '#r#scsssscs#r#',
+    '.##ssscssss##.', '..###ssss###..', '.....####.....'
   ];
-  pixels(direction === 'left' ? face.map(row => Array.from(row).reverse().join('')) : face,
-    { '#': INK[0], r: hair, h: hairLight, s: skin, c: CLAY[2], a: SKY[3] }, 2, 1);
+  pixels(direction === 'left' ? face.map(row => Array.from(row).reverse().join('')) : face, colors, 1, 0);
 }
 
 function createAtlas() {
