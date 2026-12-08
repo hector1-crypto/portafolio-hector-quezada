@@ -57,12 +57,11 @@
 
   const viewport = studioRoot.querySelector('[data-studio-viewport]');
   const canvas = studioRoot.querySelector('[data-studio-canvas]');
-  const exploreBtns = Array.from(document.querySelectorAll('[data-action="explore-studio"]'));
-  const modesGroup = document.querySelector('.game-modes');
+  const exploreBtns = Array.from(document.querySelectorAll('[data-action="enter-garden"]'));
+  const titleActions = document.querySelector('[data-game-start]');
   const menuBtn = studioRoot.querySelector('[data-game-menu]');
   const exitBtn = studioRoot.querySelector('[data-action="exit-studio"]');
   const entranceBtn = studioRoot.querySelector('[data-action="return-entrance"]');
-  const lightBtn = studioRoot.querySelector('[data-action="toggle-light"]');
   const proxBtn = studioRoot.querySelector('[data-proximity-prompt]');
   const proxKey = studioRoot.querySelector('[data-proximity-key]');
   const proxLabel = studioRoot.querySelector('[data-proximity-label]');
@@ -72,6 +71,9 @@
   const message = studioRoot.querySelector('[data-studio-message]');
   const messageTitle = message.querySelector('[data-message-title]');
   const messageBody = message.querySelector('[data-message-body]');
+  const messageFull = message.querySelector('[data-message-full]');
+  const messageNext = message.querySelector('[data-message-next]');
+  const messageNextLabel = message.querySelector('[data-message-next-label]');
   const stick = studioRoot.querySelector('[data-joystick]');
   const mobileBackBtn = studioRoot.querySelector('[data-action="mobile-back"]');
   const mobileInteractBtn = studioRoot.querySelector('[data-action="mobile-interact"]');
@@ -100,9 +102,9 @@
   let cachedAnnounce = '';
 
   const ZONE_NAMES = {
-    patio: 'Patio de entrada',
-    taller: 'El Taller · Servicios y Proceso',
-    galeria: 'Galería · Pared de proyectos'
+    jardin: 'Jardín',
+    taller: 'Taller · Servicios y proceso',
+    galeria: 'Galería · Vitrinas'
   };
 
   const announce = text => {
@@ -150,20 +152,50 @@
   }
 
   // Navegación por flechas en la pantalla de título RPG
-  if (modesGroup && exploreBtns.length > 1) {
-    modesGroup.addEventListener('keydown', ev => {
-      const idx = exploreBtns.indexOf(document.activeElement);
+  if (titleActions) {
+    const titleBtns = () => Array.from(titleActions.querySelectorAll('.enter-btn, .quick-link')).filter(b => b.offsetParent !== null);
+    titleActions.addEventListener('keydown', ev => {
+      const list = titleBtns();
+      const idx = list.indexOf(document.activeElement);
       if (idx < 0) return;
       let next = -1;
-      if (ev.key === 'ArrowRight' || ev.key === 'ArrowDown') next = (idx + 1) % exploreBtns.length;
-      else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowUp') next = (idx - 1 + exploreBtns.length) % exploreBtns.length;
+      if (ev.key === 'ArrowRight' || ev.key === 'ArrowDown') next = (idx + 1) % list.length;
+      else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowUp') next = (idx - 1 + list.length) % list.length;
       else if (ev.key === 'Home') next = 0;
-      else if (ev.key === 'End') next = exploreBtns.length - 1;
+      else if (ev.key === 'End') next = list.length - 1;
       if (next >= 0) {
         ev.preventDefault();
-        exploreBtns[next].focus();
+        list[next].focus();
       }
     });
+  }
+
+  // Carrusel de historia dentro de cada vitrina: una imagen a la vez, con contador anunciado.
+  for (const story of document.querySelectorAll('[data-story]')) {
+    const steps = Array.from(story.querySelectorAll('.story-step'));
+    const prev = story.querySelector('[data-story-prev]');
+    const next = story.querySelector('[data-story-next]');
+    const count = story.querySelector('[data-story-count]');
+    if (!steps.length) continue;
+    story.classList.add('is-stepper');
+    let index = 0;
+    const show = i => {
+      index = Math.max(0, Math.min(steps.length - 1, i));
+      steps.forEach((step, k) => { step.hidden = k !== index; });
+      if (count) count.textContent = (index + 1) + ' / ' + steps.length;
+      if (prev) prev.disabled = index === 0;
+      if (next) next.disabled = index === steps.length - 1;
+      const modal = story.closest('[data-modal-id]');
+      if (modal && modal === activeModal) loadPanelImages(modal);
+    };
+    story._showStep = show;
+    prev?.addEventListener('click', () => show(index - 1));
+    next?.addEventListener('click', () => show(index + 1));
+    story.addEventListener('keydown', ev => {
+      if (ev.key === 'ArrowRight') { ev.preventDefault(); show(index + 1); next?.disabled ? prev?.focus() : next?.focus(); }
+      else if (ev.key === 'ArrowLeft') { ev.preventDefault(); show(index - 1); prev?.disabled ? next?.focus() : prev?.focus(); }
+    });
+    show(0);
   }
 
   // Gestión de pestañas accesibles dentro de los paneles del estudio (Taller y Galería)
@@ -242,7 +274,14 @@
 
     if (panelId === 'caso' && opts.projectKey) {
       for (const card of target.querySelectorAll('[data-case-preview]')) {
-        card.hidden = card.dataset.casePreview !== opts.projectKey;
+        const match = card.dataset.casePreview === opts.projectKey;
+        card.hidden = !match;
+        if (match) {
+          card.querySelector('[data-story]')?._showStep?.(0);
+          const title = target.querySelector('#modal-caso-title');
+          const name = card.querySelector('.vitrina-title')?.textContent;
+          if (title && name) title.textContent = 'Vitrina · ' + name;
+        }
       }
     }
 
@@ -280,7 +319,7 @@
     });
     modalBackdrop.addEventListener('keydown', ev => {
       if (!activeModal) return;
-      if (ev.key === 'Escape') {
+      if (ev.key === 'Escape' || (ev.code === 'KeyB' && !ev.altKey && !ev.ctrlKey && !ev.metaKey)) {
         ev.preventDefault();
         ev.stopPropagation();
         closeStudioPanel();
@@ -310,14 +349,24 @@
     if (!pin || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
     ev.preventDefault();
     const kind = pin.dataset.hotspot;
-    if (kind === 'contacto') openStudioPanel('contacto', {}, pin);
-    else if (kind === 'servicios') openStudioPanel('taller', { tab: 'servicios' }, pin);
-    else if (kind === 'proceso') openStudioPanel('taller', { tab: 'proceso' }, pin);
+    if (kind === 'buzon' || kind === 'contacto') openStudioPanel('contacto', {}, pin);
+    else if (kind === 'mesa') openStudioPanel('taller', { tab: 'servicios' }, pin);
+    else if (kind === 'libreta') openStudioPanel('taller', { tab: 'proceso' }, pin);
     else if (kind === 'galeria') openStudioPanel('galeria', { family: 'todos' }, pin);
     else if (kind.startsWith('caso-')) openStudioPanel('caso', { projectKey: kind.replace('caso-', '') }, pin);
   });
 
-  // Botones rápidos de la barra superior del estudio (HUD)
+  for (const titleLink of document.querySelectorAll('[data-title-open]')) {
+    titleLink.addEventListener('click', ev => {
+      if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || !modalBackdrop) return;
+      ev.preventDefault();
+      const target = titleLink.dataset.titleOpen;
+      if (target === 'contacto') openStudioPanel('contacto', {}, titleLink);
+      else openStudioPanel('galeria', { family: 'todos' }, titleLink);
+    });
+  }
+
+  // Botones rápidos de la barra superior del juego (HUD)
   for (const navBtn of studioRoot.querySelectorAll('[data-hud-open]')) {
     navBtn.addEventListener('click', ev => {
       if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
@@ -345,23 +394,28 @@
   });
   canvas.addEventListener('pointerdown', () => closeMenu());
 
-  function updateLighting(evening, shouldAnnounce = true) {
-    if (!lightBtn) return;
-    const pressed = String(Boolean(evening));
-    const nextLabel = evening ? 'Modo día' : 'Modo tarde';
-    if (lightBtn.getAttribute('aria-pressed') !== pressed) {
-      lightBtn.setAttribute('aria-pressed', pressed);
-    }
-    if (lightBtn.textContent !== nextLabel) {
-      lightBtn.textContent = nextLabel;
-    }
-    if (shouldAnnounce) {
-      announce(evening ? 'Luz cálida de tarde activada.' : 'Luz natural de día activada.');
-    }
+  // Diálogo RPG con máquina de escribir: la primera pulsación muestra la línea completa, la segunda cierra.
+  let typingTimer = null;
+  let typedFull = '';
+  function finishTyping() {
+    if (typingTimer === null) return false;
+    clearInterval(typingTimer);
+    typingTimer = null;
+    messageBody.textContent = typedFull;
+    message.classList.remove('is-typing');
+    if (messageNextLabel) messageNextLabel.textContent = 'Cerrar diálogo';
+    return true;
+  }
+  function advanceMessage() {
+    if (message.hidden) return false;
+    if (finishTyping()) return true;
+    return closeMessage();
   }
 
   function closeMessage(restore = true) {
     if (message.hidden) return false;
+    if (typingTimer !== null) { clearInterval(typingTimer); typingTimer = null; }
+    message.classList.remove('is-typing');
     message.hidden = true;
     world?.setPanelOpen(false);
     if (restore) (messageTrigger?.getClientRects().length ? messageTrigger : viewport).focus({ preventScroll: true });
@@ -373,13 +427,41 @@
     releaseStick();
     messageTrigger = trigger;
     messageTitle.textContent = title;
-    messageBody.textContent = body;
+    messageFull.textContent = body;
+    typedFull = body;
+    if (typingTimer !== null) clearInterval(typingTimer);
+    typingTimer = null;
+    if (reducedMotion) {
+      messageBody.textContent = body;
+      if (messageNextLabel) messageNextLabel.textContent = 'Cerrar diálogo';
+    } else {
+      let shown = 0;
+      messageBody.textContent = '';
+      message.classList.add('is-typing');
+      if (messageNextLabel) messageNextLabel.textContent = 'Mostrar todo el texto';
+      typingTimer = setInterval(() => {
+        shown = Math.min(body.length, shown + 2);
+        messageBody.textContent = body.slice(0, shown);
+        if (shown >= body.length) finishTyping();
+      }, 32);
+    }
     message.hidden = false;
     world?.setPanelOpen(true);
     message.focus({ preventScroll: true });
   }
 
-  message.addEventListener('click', () => closeMessage());
+  message.addEventListener('click', ev => {
+    ev.stopPropagation();
+    advanceMessage();
+  });
+  message.addEventListener('keydown', ev => {
+    if (ev.key === 'Enter' || ev.key === ' ' || ev.code === 'KeyE') {
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (!ev.repeat) advanceMessage();
+    }
+  });
+  void messageNext;
 
   async function ensureWorldLoaded() {
     if (world) return world;
@@ -388,12 +470,20 @@
     loadingWorld = (async () => {
       try {
         if (!canvas?.getContext('2d', { alpha: false })) throw new Error('Canvas 2D no disponible');
-        const { createStudioWorld } = await import('./studio-world.js');
+        const { createStudioWorld, preloadWorldArt } = await import('./studio-world.js');
+        await preloadWorldArt();
         const instance = createStudioWorld({
           canvas,
           reducedMotion,
+          onActivity(kind) {
+            coachActivity(kind);
+          },
+          onSceneChange(sceneId) {
+            if (sceneId === 'casa') coachActivity('interact');
+            announce(sceneId === 'casa' ? 'Entraste a la casa: taller a la izquierda, galería y vitrinas a la derecha.' : 'Saliste al jardín.');
+          },
           onZoneChange(zone) {
-            const label = ZONE_NAMES[zone] || 'Estudio';
+            const label = ZONE_NAMES[zone] || 'Jardín';
             if (zoneBadge && cachedZoneText !== label) {
               cachedZoneText = label;
               zoneBadge.textContent = label;
@@ -402,14 +492,12 @@
           },
           onProximityChange(info) {
             syncProximityDom(info);
+            if (info?.station) announce('Cerca: ' + info.station.actionLabel + '. Pulsa ' + (info.touch ? 'A' : 'E') + ' para usar.');
           },
           onInteract(st, extra) {
             const control = document.activeElement;
             const trigger = control === proxBtn || control === mobileInteractBtn ? control : viewport;
-            if (st.panel === 'toggle-light') {
-              updateLighting(extra.evening, true);
-              openMessage(st.actionLabel, extra.evening ? 'Cae la tarde y los faroles del estudio iluminan la casa.' : 'La luz clara de día vuelve al estudio y al jardín.', trigger);
-            } else if (st.message) openMessage(st.actionLabel, st.message, trigger);
+            if (st.message) openMessage(st.actionLabel, st.message, trigger);
             else if (st.panel === 'contacto') openStudioPanel('contacto', {}, trigger);
             else if (st.panel === 'taller') openStudioPanel('taller', { tab: st.tab }, trigger);
             else if (st.panel === 'galeria') openStudioPanel('galeria', { family: st.family }, trigger);
@@ -418,7 +506,7 @@
         });
         if (!instance) throw new Error('No se pudo iniciar el recorrido');
         world = instance;
-        updateLighting(instance.isEvening(), false);
+        if (location.hash === '#depurar') window.__hqWorld = instance;
         studioRoot.classList.add('has-canvas');
         return world;
       } catch {
@@ -430,13 +518,27 @@
     return loadingWorld;
   }
 
+  function detectMode() {
+    const coarse = window.matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && !window.matchMedia('(hover: hover)').matches);
+    if (!coarse) return 'desktop';
+    return Math.min(window.innerWidth, window.innerHeight) >= 600 ? 'tablet' : 'mobile';
+  }
+  function applyMode(mode) {
+    const changed = studioRoot.dataset.mode !== mode;
+    studioRoot.dataset.mode = mode;
+    if (changed && typeof coachStep === 'string' && coachStep) showCoachStep(coachStep);
+    viewport.dataset.mode = mode;
+    document.body.dataset.studioMode = mode;
+  }
+  window.addEventListener('resize', () => {
+    if (exploring) applyMode(detectMode());
+  });
+
   async function enterExploreMode(triggerBtn) {
     exploring = true;
     exploreTrigger = triggerBtn;
-    const mode = triggerBtn.dataset.mode;
-    studioRoot.dataset.mode = mode;
-    viewport.dataset.mode = mode;
-    document.body.dataset.studioMode = mode;
+    const mode = detectMode();
+    applyMode(mode);
     studioRoot.classList.add('is-exploring');
     document.body.classList.add('studio-exploring-active');
     for (const b of exploreBtns) b.setAttribute('aria-expanded', 'true');
@@ -446,14 +548,13 @@
     const instance = await ensureWorldLoaded();
     if (!exploring || exploreTrigger !== triggerBtn) return;
     if (instance) {
-      updateLighting(instance.isEvening(), false);
       instance.returnToEntrance();
       instance.resume();
       viewport.tabIndex = 0;
       viewport.focus({ preventScroll: true });
       announce(mode === 'desktop'
-        ? 'Usa WASD o las flechas para caminar y E para abrir estaciones.'
-        : 'Mueve la palanca para caminar. Usa A para abrir estaciones y B para cerrar diálogos.');
+        ? 'Estás en el puente. Usa WASD o las flechas para caminar hacia la casa y E para usar lo que tengas cerca.'
+        : 'Estás en el puente. Desliza la palanca para caminar, A para usar y B para cerrar.');
     } else {
       const firstPin = studioRoot.querySelector('[data-hotspot]');
       if (firstPin) firstPin.focus({ preventScroll: true });
@@ -472,23 +573,169 @@
     window.scrollTo({ top: 0, behavior: 'instant' });
     for (const b of exploreBtns) b.setAttribute('aria-expanded', 'false');
     syncProximityDom(null);
+    if (coach && !coach.hidden) { coach.hidden = true; coachStep = null; if (coachRaf !== null) cancelAnimationFrame(coachRaf); coachRaf = null; }
     if (world) world.suspend();
     viewport.tabIndex = -1;
-    announce('Volviste a la pantalla de título.');
+    announce('Volviste a la portada.');
     (exploreTrigger || exploreBtns[0])?.focus({ preventScroll: true });
   }
 
-  for (const btn of exploreBtns) {
-    btn.addEventListener('click', () => {
-      if (exploring) exitExploreMode();
-      else enterExploreMode(btn);
+  // Intro tipo firma: «Portafolio de Hector Quezada» se escribe a mano y se abre el jardín.
+  const intro = document.querySelector('[data-intro]');
+  let introPlaying = false;
+  function playIntro() {
+    if (!intro) return Promise.resolve();
+    introPlaying = true;
+    announce('Portafolio de Hector Quezada.');
+    intro.hidden = false;
+    intro.classList.remove('is-leaving');
+    // Reinicia las animaciones CSS al repetir la intro.
+    void intro.offsetWidth;
+    intro.classList.add('is-playing');
+    return new Promise(resolve => {
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        intro.removeEventListener('pointerdown', finish);
+        window.removeEventListener('keydown', onKey, true);
+        resolve();
+      };
+      const onKey = ev => { if (ev.key !== 'Tab') { ev.preventDefault(); finish(); } };
+      const timer = setTimeout(finish, reducedMotion ? 1400 : 3400);
+      // Pequeña pausa antes de aceptar el salto, para que el toque de «Entrar» no la cierre.
+      setTimeout(() => {
+        if (done) return;
+        intro.addEventListener('pointerdown', finish);
+        window.addEventListener('keydown', onKey, true);
+      }, 350);
     });
   }
+  function closeIntro() {
+    if (!intro || intro.hidden) return;
+    intro.classList.add('is-leaving');
+    setTimeout(() => {
+      intro.hidden = true;
+      intro.classList.remove('is-playing', 'is-leaving');
+      introPlaying = false;
+    }, reducedMotion ? 0 : 520);
+  }
+
+  for (const btn of exploreBtns) {
+    btn.addEventListener('click', async () => {
+      if (introPlaying) return;
+      if (exploring) { exitExploreMode(); return; }
+      btn.classList.add('is-pressed');
+      setTimeout(() => btn.classList.remove('is-pressed'), 160);
+      const loading = ensureWorldLoaded();
+      await playIntro();
+      await loading;
+      await enterExploreMode(btn);
+      closeIntro();
+      startCoach(false);
+    });
+  }
+
+  // ——— Tutorial: dos pistas visuales, sin texto largo ———
+  const coach = studioRoot.querySelector('[data-coach]');
+  const coachRing = studioRoot.querySelector('[data-coach-ring]');
+  const coachText = studioRoot.querySelector('[data-coach-text]');
+  const coachIcon = studioRoot.querySelector('[data-coach-icon]');
+  const coachOk = studioRoot.querySelector('[data-coach-ok]');
+  const COACH_KEY = 'hq-tutorial-v1';
+  let coachStep = null;
+  let coachRaf = null;
+  let coachTimer = null;
+  const isTouchMode = () => studioRoot.dataset.mode !== 'desktop';
+  const COACH_STEPS = {
+    move: () => ({
+      icon: isTouchMode() ? 'tap' : 'keys',
+      text: isTouchMode() ? 'Toca el camino para caminar.' : 'Camina con las flechas del teclado o haz clic en el camino.',
+      target: () => ({ x: 248, y: 196 })
+    }),
+    use: () => ({
+      icon: 'spark',
+      text: isTouchMode() ? 'Toca lo que brilla para abrirlo. Empieza por la puerta.' : 'Haz clic en lo que brilla para abrirlo, o acércate y pulsa E. Empieza por la puerta.',
+      target: () => world?.pointOf('entrada') || null
+    }),
+    done: () => ({
+      icon: 'menu',
+      text: 'Listo. En el menú de arriba tienes atajos a proyectos y contacto.',
+      target: () => null
+    })
+  };
+  function seenCoach() {
+    try { return localStorage.getItem(COACH_KEY) === '1'; } catch { return false; }
+  }
+  function markCoachSeen() {
+    try { localStorage.setItem(COACH_KEY, '1'); } catch {}
+  }
+  function placeRing() {
+    coachRaf = null;
+    if (!coachStep || !world) return;
+    const step = COACH_STEPS[coachStep]();
+    const point = step.target();
+    const p = point && world.project(point.x, point.y);
+    const box = viewport.getBoundingClientRect();
+    if (p && p.x > box.left + 20 && p.x < box.right - 20 && p.y > box.top + 20 && p.y < box.bottom - 20) {
+      coachRing.hidden = false;
+      coachRing.style.transform = `translate(${Math.round(p.x - box.left)}px, ${Math.round(p.y - box.top)}px)`;
+    } else {
+      coachRing.hidden = true;
+    }
+    coachRaf = requestAnimationFrame(placeRing);
+  }
+  function showCoachStep(name) {
+    if (!coach) return;
+    coachStep = name;
+    clearTimeout(coachTimer);
+    const step = COACH_STEPS[name]();
+    coachText.textContent = step.text;
+    coachIcon.dataset.icon = step.icon;
+    coach.dataset.step = name;
+    coach.hidden = false;
+    coachOk.textContent = name === 'done' ? 'Cerrar' : 'Entendido';
+    if (coachRaf === null) coachRaf = requestAnimationFrame(placeRing);
+    if (name === 'done') coachTimer = setTimeout(endCoach, 5000);
+  }
+  function startCoach(force) {
+    if (!coach || !world) return;
+    if (!force && seenCoach()) return;
+    showCoachStep('move');
+  }
+  function endCoach() {
+    if (!coach) return;
+    coachStep = null;
+    clearTimeout(coachTimer);
+    coach.hidden = true;
+    if (coachRaf !== null) cancelAnimationFrame(coachRaf);
+    coachRaf = null;
+    markCoachSeen();
+  }
+  function coachActivity(kind) {
+    if (!coachStep) return;
+    if (coachStep === 'move' && (kind === 'move' || kind === 'tap')) setTimeout(() => { if (coachStep === 'move') showCoachStep('use'); }, 700);
+    else if (coachStep === 'use' && kind === 'interact') showCoachStep('done');
+  }
+  coachOk?.addEventListener('click', ev => {
+    ev.stopPropagation();
+    endCoach();
+    viewport.focus({ preventScroll: true });
+  });
+  studioRoot.querySelector('[data-action="help"]')?.addEventListener('click', () => {
+    closeMenu();
+    if (world) {
+      world.returnToEntrance();
+      showCoachStep('move');
+      viewport.focus({ preventScroll: true });
+    }
+  });
 
   exitBtn.addEventListener('click', exitExploreMode);
   function back() {
     if (activeModal) closeStudioPanel();
-    else if (!closeMessage() && !closeMenu(true)) exitExploreMode();
+    else if (!advanceMessage() && !closeMenu(true)) exitExploreMode();
   }
   mobileBackBtn.addEventListener('click', back);
 
@@ -498,33 +745,23 @@
         closeMessage(false);
         closeMenu();
         world.returnToEntrance();
-        announce('De vuelta en el puente de entrada.');
+        announce('De vuelta en el puente.');
         viewport.focus({ preventScroll: true });
       }
     });
   }
 
-  if (lightBtn) {
-    lightBtn.addEventListener('click', () => {
-      if (world) {
-        closeMessage(false);
-        closeMenu();
-        updateLighting(world.toggleLighting(), true);
-        viewport.focus({ preventScroll: true });
-      }
-    });
-  }
 
   if (proxBtn) {
     proxBtn.addEventListener('click', ev => {
       ev.stopPropagation();
-      if (!closeMessage() && world) world.interactCurrent();
+      if (!advanceMessage() && world) world.interactCurrent();
     });
   }
 
   if (mobileInteractBtn) {
     mobileInteractBtn.addEventListener('click', () => {
-      if (!closeMessage() && world) world.interactCurrent();
+      if (!advanceMessage() && world) world.interactCurrent();
     });
   }
 
@@ -659,15 +896,18 @@
 
     if (ev.key === 'Escape' || (!message.hidden && ev.code === 'KeyB')) {
       ev.preventDefault();
-      if (!ev.repeat) back();
+      if (!ev.repeat) {
+        if (!message.hidden) closeMessage();
+        else back();
+      }
       return;
     }
 
     const onStage = document.activeElement === viewport;
-    const interact = ev.code === 'KeyE' || ((onStage || document.activeElement === message) && (ev.key === 'Enter' || ev.code === 'Space'));
+    const interact = onStage && (ev.code === 'KeyE' || ev.key === 'Enter' || ev.code === 'Space');
     if (interact) {
       ev.preventDefault();
-      if (!ev.repeat && !closeMessage()) world?.interactCurrent();
+      if (!ev.repeat && !advanceMessage()) world?.interactCurrent();
       return;
     }
     if (!message.hidden || !onStage) return;
@@ -697,8 +937,18 @@
     if (document.hidden) resetAllInputs();
   });
 
+  const preload = () => import('./studio-world.js').then(m => m.preloadWorldArt()).catch(() => {});
+  const idle = window.requestIdleCallback || (cb => setTimeout(cb, 1200));
+  if (document.readyState === 'complete') idle(preload);
+  else window.addEventListener('load', () => idle(preload), { once: true });
+  for (const btn of exploreBtns) {
+    btn.addEventListener('pointerenter', preload, { once: true });
+    btn.addEventListener('focus', preload, { once: true });
+  }
+
   motionQuery.addEventListener('change', ev => {
     reducedMotion = ev.matches;
+    if (reducedMotion) finishTyping();
     if (world) world.setReducedMotion(reducedMotion);
   });
 })();
