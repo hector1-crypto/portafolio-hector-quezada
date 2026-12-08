@@ -1,4 +1,4 @@
-// Estudio de Paola. Cada coordenada de dibujo corresponde a un píxel entero del mundo.
+// Estudio de Héctor. Cada coordenada de dibujo corresponde a un píxel entero del mundo.
 const TILE = 16;
 const WIDTH = 320;
 const HEIGHT = 208;
@@ -66,7 +66,7 @@ function painter(ctx, ox = 0, oy = 0) {
 }
 
 const LETTERS = {
-  P: ['110', '101', '110', '100', '100'], Q: ['111', '101', '101', '111', '001'],
+  H: ['101', '101', '111', '101', '101'], P: ['110', '101', '110', '100', '100'], Q: ['111', '101', '101', '111', '001'],
   T: ['111', '010', '010', '010', '010'], A: ['010', '101', '111', '101', '101'],
   L: ['100', '100', '100', '100', '111'], E: ['111', '100', '110', '100', '111'],
   R: ['110', '101', '110', '101', '101'], G: ['111', '100', '101', '101', '111'],
@@ -394,7 +394,7 @@ function plaque(p) {
   rect(WOOD[2], 4, 15, 2, 6); rect(WOOD[2], 24, 15, 2, 6);
   volume(p, 0, 1, 30, 16, 2, INK);
   rect(LIME[0], 6, 7, 2); rect(LIME[0], 21, 7, 2);
-  letters(p, 'PQ', 11, 6, LIME[3]);
+  letters(p, 'HQ', 11, 6, LIME[3]);
   rect(INK[3], 8, 13, 14);
 }
 
@@ -545,7 +545,7 @@ const OBJECTS = [
   object('estanque', 252, 140, 53, 32, 168, [[16, 9], [17, 9], [16, 10], [17, 10], [18, 10]], (p, f, lit) => pond(p, f, lit),
     { animated: true, litVariant: true, anchorX: 262, anchorY: 158, actionLabel: 'Estanque', message: 'El farol de piedra deja reflejos cortos sobre el agua tranquila, donde flotan dos nenúfares.' }),
   object('placa', 101, 149, 30, 23, 169, [[6, 10], [7, 10]], plaque,
-    { actionLabel: 'Placa PQ', message: 'PQ · Estudio de Paola Quezada. Cruza el pórtico encendido para recorrer el taller y la galería.' }),
+    { actionLabel: 'Placa HQ', message: 'HQ · Estudio de Héctor Quezada. Cruza el pórtico encendido para recorrer el taller y la galería.' }),
   object('contacto', 186, 127, 25, 29, 153, [[12, 9]], mailbox,
     { flag: true, panel: 'contacto', actionLabel: 'Buzón de correspondencia', anchorX: 195 }),
   ...[[133, 34], [292, 89], [91, 110], [273, 110]].map(
@@ -602,7 +602,7 @@ function drawArchitecture(p, evening = false) {
   trim(p, 172, 16, 5, 65);
   rect(CEDAR[0], 147, 17, 25, 15);
   rect(SLATE[0], 149, 18, 21, 11);
-  letters(p, 'PQ', 156, 21, evening ? AMBER[3] : LIME[2]);
+  letters(p, 'HQ', 156, 21, evening ? AMBER[3] : LIME[2]);
 
   // Tapete tejido, veta y flecos.
   rect(WOOD[1], 45, 66, 78, 22);
@@ -1137,7 +1137,7 @@ function createEveningOverlay(roofData) {
     for (let px = 0; px < FULL_W; px++) {
       const wx = px - PAD_X;
 
-      // Rótulos TALLER, GALERIA y placa PQ permanecen 100 % limpios y legibles
+      // Rótulos TALLER, GALERIA y placa HQ permanecen 100 % limpios y legibles
       if (
         (wy >= 107 && wy <= 119 && ((wx >= 40 && wx <= 76) || (wx >= 201 && wx <= 241))) ||
         (wy >= 151 && wy <= 165 && wx >= 103 && wx <= 129)
