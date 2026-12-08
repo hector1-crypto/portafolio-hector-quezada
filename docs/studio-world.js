@@ -2,6 +2,7 @@
 const TILE = 16;
 const WIDTH = 320;
 const HEIGHT = 208;
+const ROOFLINE = 48;
 const COLS = WIDTH / TILE;
 const ROWS = HEIGHT / TILE;
 const INK = ['#092320', '#103D38', '#1F564F', '#387268'];
@@ -165,28 +166,32 @@ function blossom(p, x, y, bright) {
   rect(SAKURA[2], x + 1, y + 1, 1);
 }
 
-function cherry(p, frame) {
-  const { rect } = p;
-  rect('#527849', 5, 36, 31, 3);
-  rect('#47673F', 10, 37, 27, 4);
-  rect(CEDAR[0], 17, 19, 7, 21);
-  rect(CEDAR[1], 18, 21, 4, 17);
-  rect(CEDAR[3], 19, 25, 1, 10);
-  rect(CEDAR[0], 12, 23, 8, 4); rect(CEDAR[0], 22, 21, 8, 4);
-  rect(CEDAR[0], 9, 20, 5, 5); rect(CEDAR[0], 28, 17, 4, 6);
-  // Copas escalonadas y racimos dibujados con píxeles de color.
-  for (const [x, y, w, h] of [[2, 11, 17, 16], [8, 5, 23, 20], [17, 1, 17, 24], [26, 8, 15, 19], [12, 12, 23, 18]]) {
-    rect(SAKURA[0], x + 3, y, w - 6, h);
-    rect(SAKURA[0], x, y + 3, w, h - 6);
-    rect(SAKURA[1], x + 3, y + 1, w - 6, h - 3);
-    rect(SAKURA[2], x + 1, y + 4, w - 2, h - 8);
-    rect(SAKURA[3], x + 4, y + 2, w - 8, h - 9);
-    rect(SAKURA[2], x + 5, y + h - 6, w - 9, 3);
+// Cada árbol tiene su propia estructura de ramas y claros entre las flores.
+function cherry(p, frame, type = 1) {
+  const forms = [
+    { limbs: [[12,39,18,30,5],[18,30,14,22,4],[14,22,7,16,3],[16,26,26,18,3],[26,18,36,16,2],[17,27,20,10,3]], flowers: [[7,15,7,4],[19,9,9,6],[28,17,7,4],[36,14,5,3]] },
+    { limbs: [[28,39,23,30,4],[23,30,24,18,4],[24,18,16,10,3],[24,23,33,14,2],[22,29,11,24,2]], flowers: [[15,8,9,5],[29,12,8,4],[34,16,5,3],[10,23,7,3]] },
+    { limbs: [[18,39,20,31,3],[20,31,17,21,2],[17,21,21,13,2],[19,29,28,23,2],[17,23,11,19,1]], flowers: [[20,12,6,4],[11,18,4,3],[28,21,5,3]] },
+    { limbs: [[9,39,15,32,6],[15,32,13,23,5],[13,23,7,13,3],[14,28,22,20,4],[22,20,35,18,3],[35,18,39,13,2],[20,21,22,12,2]], flowers: [[7,12,7,5],[21,11,7,4],[30,18,7,3],[37,12,5,4]] }
+  ];
+  const tree = forms[type-1];
+  for (const [x,y,u,v,w] of tree.limbs) {
+    const steps = Math.max(Math.abs(x-u),Math.abs(y-v));
+    for (let i=0;i<=steps;i++) {
+      const bx=Math.round(x+(u-x)*i/steps), by=Math.round(y+(v-y)*i/steps);
+      p.rect('#513c40',bx,by,w);
+      if (w>2) p.rect('#a07b65',bx,by,1);
+    }
   }
-  for (const [x, y] of [[7,15],[11,10],[13,20],[17,7],[20,13],[25,5],[28,10],[32,14],[36,12],[35,21],[24,22],[21,19],[17,24],[28,25],[31,17],[10,23]]) blossom(p, x, y, (x + y) % 3 !== 0);
-  rect(SAKURA[4], 5 + frame, 29 + frame, 2);
-  rect(SAKURA[3], 32 - frame, 32 + frame, 2);
-  rect(SAKURA[4], 11 - frame, 35, 1);
+  for (const [x,y,w,h] of tree.flowers) {
+    for (let i=-h;i<=h;i++) {
+      const half=Math.max(1,Math.round(w*Math.sqrt(1-(i/h)**2)));
+      p.rect(i>h/2 ? SAKURA[1] : SAKURA[2],x-half,y+i,half*2);
+      if (i<2) p.rect(i< -h/2 ? SAKURA[4] : SAKURA[3],x-half,y+i,Math.max(1,half+3));
+    }
+    p.rect(SAKURA[4],x-3,y-2,3);
+  }
+  p.rect(SAKURA[3],29+frame,28+frame,2);
 }
 
 function bonsai(p, variant) {
@@ -230,6 +235,13 @@ function workbench(p) {
   rect(WOOD[2], 4, 18, 2, 8); rect(WOOD[2], 40, 18, 2, 8);
   volume(p, 0, 9, 46, 13, 7, WOOD);
   rect(WOOD[3], 8, 18, 9); rect(WOOD[3], 29, 18, 7);
+  rect(WOOD[0], 4, 20, 38);
+  for (const x of [8, 26]) {
+    rect(WOOD[1], x, 18, 13, 3);
+    rect(WOOD[3], x + 1, 18, 11);
+    rect(INK[1], x + 5, 19, 4);
+  }
+  rect('#5D42324D', 7, 12, 18, 2);
   frameArt(p, 5, 0, 0, 20, 13);
   rect(INK[0], 11, 13, 9, 2);
   rect(PAPER[1], 8, 15, 15, 2);
@@ -377,10 +389,10 @@ const OBJECTS = [
       { panel: 'caso', projectKey: key, actionLabel: name })
   ),
   object('cerezo-oeste', 0, 102, 42, 42, 142, [[1, 8]], cherry, { animated: true }),
-  object('cerezo-este', 277, 105, 42, 42, 146, [[18, 8], [18, 9]], cherry, { animated: true }),
-  object('cerezo-del-puente', 96, 111, 42, 42, 151, [[7, 9]], cherry, { animated: true }),
-  object('cerezo-de-la-ribera', 207, 154, 42, 42, 193, [], cherry, { animated: true }),
-  ...[[22, 49, 0], [270, 83, 1], [124, 151, 0], [167, 128, 1], [205, 117, 0]].map(
+  object('cerezo-este', 277, 105, 42, 42, 146, [[18, 8], [18, 9]], (p, f) => cherry(p, f, 2), { animated: true }),
+  object('cerezo-del-puente', 96, 111, 42, 42, 151, [[7, 9]], (p, f) => cherry(p, f, 3), { animated: true }),
+  object('cerezo-de-la-ribera', 244, 125, 42, 42, 164, [[15,10]], (p, f) => cherry(p, f, 4), { animated: true }),
+  ...[[22, 49, 0], [270, 83, 1], [69, 109, 0]].map(
     ([x, y, variant]) => object('', x, y, 22, 21, y + 19, [], p => bonsai(p, variant))
   ),
   object('mesa-patio', 51, 127, 39, 28, 152, [[3, 9], [4, 9], [5, 9]], coffee,
@@ -399,6 +411,7 @@ const OBJECTS = [
   )
 ];
 const STATIONS = OBJECTS.filter(o => o.actionLabel);
+const GARDEN_CHERRY = OBJECTS.find(o => o.id === 'cerezo-oeste');
 const anchor = o => o.anchorX ?? o.x + Math.floor(o.w / 2);
 
 function drawLintel(p) {
@@ -423,17 +436,6 @@ function drawArchitecture(p) {
   rect('#ECD1AA', 18, 18, 284, 9);
   rect(CEDAR[1], 18, 31, 284, 2);
   for (let x = 19; x < 299; x += 11) rect('#FAE4C5', x, 18, 8);
-  // Teja acanalada sobre el muro norte.
-  rect(INK[0], 13, 1, 294, 15);
-  rect(ROOF[0], 14, 2, 292, 12);
-  rect(ROOF[2], 18, 2, 284, 2);
-  for (let x = 16; x < 304; x += 7) {
-    rect(ROOF[1], x, 4, 4, 9);
-    rect(ROOF[2], x + 2, 4, 1, 8);
-    rect(ROOF[3], x + 1, 12, 3);
-  }
-  rect(ROOF[2], 10, 7, 6); rect(ROOF[2], 304, 7, 6);
-  rect(INK[0], 8, 8, 8, 3); rect(INK[0], 304, 8, 8, 3);
   trim(p, 15, 19, 5, 89);
   trim(p, 300, 19, 5, 89);
   rect(INK[3], 15, 34, 1, 70); rect(INK[3], 303, 34, 1, 70);
@@ -486,6 +488,45 @@ function drawArchitecture(p) {
     rect(SAKURA[3], x + 4, y + 2, 1);
   }
 
+  // Engawa: la plataforma se prolonga más allá de ambos muros del corte.
+  for(const [x,w] of [[4,139],[177,139]]) {
+    rect('#456444',x+2,121,w,9);
+    for(let y=119;y<127;y++) rect(y%3===0?CEDAR[1]:CEDAR[3],x,y,w);
+    for(let k=4;k<w;k+=18) rect(CEDAR[2],x+k,119,1,7);
+    for(const k of [5,w-10]) {
+      rect(CEDAR[0],x+k,108,5,17);rect(CEDAR[2],x+k+1,109,2,15);
+      rect('#8F9986',x+k-1,125,7,2);
+    }
+  }
+  // Galería abierta: tablones longitudinales y sombra de la viga frontal.
+  for (const [x,w] of [[6,137],[178,135]]) {
+    rect('#523e34',x,119,w,8);
+    for (let i=0;i<3;i++) rect(i===0?'#be9064':'#daa97a',x,119+2*i,w);
+    for (let i=6;i<w-3;i+=23) rect('#926743',x+i,120,1,4);
+    rect('#43392e55',x+3,127,w,3);
+  }
+  // Grava rastrillada alrededor de tres piedras de distinto tamaño.
+  for(let y=0;y<17;y++){
+    const half=Math.round(36*Math.sqrt(1-((y-8)/9)**2));
+    for(let x=-half;x<=half;x++){
+      const ring=Math.floor(Math.hypot(x+7,(y-8)*1.8));
+      rect(ring%5===0?'#A4AD95':ring%5===1?'#E2E1C9':'#CAD0B6',60+x,155+y,1);
+    }
+  }
+  for(const [x,y,w,h] of [[45,156,13,8],[61,162,9,5],[73,158,6,4]]){
+    for(let i=0;i<h;i++){
+      const cut=Math.max(0,3-i);
+      rect(i<h/2?'#879586':'#596E62',x+cut,y+i,w-cut*2);
+    }
+    rect('#AAB49E',x+4,y+1,3);
+  }
+  // Pasos de piedra ligeramente descentrados frente al umbral.
+  for(let i=0;i<7;i++){
+    const x=148+(i%2)*8,y=122+7*i;
+    rect('#678363',144,y,32,7);
+    rect('#758078',x+1,y+3,15,3);rect('#C6CAB4',x,y+1,15,3);
+    rect('#DFE1CD',x+3,y,10);
+  }
   // Riberas, puente y remates de tablón.
   rect(LEAF[0], 0, 174, WIDTH, 2); rect(WATER[1], 0, 176, WIDTH);
   rect(WATER[1], 0, 190, WIDTH); rect(LEAF[0], 0, 192, WIDTH, 2);
@@ -652,18 +693,30 @@ function drawScene(ctx, art, view, position, dir, step, time, near, evening, tar
   const { atlas, grounds } = art;
   const f = Math.floor(time / 540) % 6;
   const ox = -view.x, oy = -view.y;
-  if (view.x < 0 || view.y < 0 || view.x + view.width > WIDTH || view.y + view.height > HEIGHT) {
+  const extraSides = view.x < 0 || view.x + view.width > WIDTH;
+  if (extraSides || view.y < 0 || view.y + view.height > HEIGHT) {
     for (let y = Math.floor(view.y / TILE) * TILE; y < view.y + view.height; y += TILE) {
       for (let x = Math.floor(view.x / TILE) * TILE; x < view.x + view.width; x += TILE) {
         if (x >= 0 && x < WIDTH && y >= 0 && y < HEIGHT) continue;
-        const kind = y >= HEIGHT && x >= 144 && x < 176 ? 'path' : 'grass';
+        const kind = y === 176 ? 'water' : y >= HEIGHT && x >= 144 && x < 176 ? 'path' : 'grass';
         const frames = atlas.tiles[kind][Math.abs(x * 13 + y * 7) % 6];
         stamp(ctx, atlas, frames[f % frames.length], x + ox, y + oy);
+        if (kind === 'water') {
+          ctx.fillStyle = WATER[1]; ctx.fillRect(x + ox, y + oy, TILE, 1);
+          ctx.fillStyle = LEAF[0]; ctx.fillRect(x + ox, y + oy + 15, TILE, 1);
+        }
       }
     }
   }
   ctx.drawImage(grounds[f], ox, oy);
   const p = painter(ctx, ox, oy);
+  ctx.drawImage(art.roofs, ox, oy - ROOFLINE);
+  if (extraSides) {
+    const sprites = atlas.objects.get(GARDEN_CHERRY);
+    for (const [x, y] of [[-46, 27], [-39, 126], [324, 45], [318, 132]]) {
+      stamp(ctx, atlas, sprites[f % sprites.length], ox + x, oy + y);
+    }
+  }
   if (target) {
     const tx = Math.round(target.x), ty = Math.round(target.y);
     p.rect(LIME[3], tx - 4, ty - 4, 3); p.rect(LIME[3], tx - 4, ty - 4, 1, 3);
@@ -678,6 +731,11 @@ function drawScene(ctx, art, view, position, dir, step, time, near, evening, tar
     }
     const entries = atlas.objects.get(o);
     const index = o.flag ? Number(near === o) : f % entries.length;
+    if (o.w >= 20) {
+      const inset = Math.max(3, Math.floor(o.w / 7));
+      p.rect('#23352C28', o.x + inset + 2, o.base + 1, o.w - inset * 2, 3);
+      p.rect('#23352C3B', o.x + inset, o.base, o.w - inset * 2, 2);
+    }
     stamp(ctx, atlas, entries[index], ox + o.x, oy + o.y);
   }
   // El dintel pasa por delante del personaje al atravesar el umbral.
@@ -699,22 +757,54 @@ function drawScene(ctx, art, view, position, dir, step, time, near, evening, tar
     p.rect(LIME[2], near.x + near.w - 4, near.base + 1, 4);
     volume(p, x - 6, y - 14, 13, 11, 1, [LIME[0], LIME[2], LIME[3], LIME[3]]);
     p.rect(INK[0], x - 2, y - 3, 5); p.rect(LIME[2], x - 1, y - 3, 3); p.rect(INK[0], x, y - 2, 1);
-    letters(p, 'E', x - 1, y - 11, INK[0]);
+    letters(p, view.touch ? 'A' : 'E', x - 1, y - 11, INK[0]);
   }
+}
+
+// Faldón a cuatro aguas. Las limatesas separan las caras iluminada y lateral.
+function roof(p, left, right, ridge, eave) {
+  const depth=eave-ridge, hip=Math.round(depth*.95);
+  for (let y=ridge;y<=eave;y++) {
+    const t=(y-ridge)/depth, inset=Math.round((1-t)*hip);
+    for (let x=left+inset;x<=right-inset;x++) {
+      const edge=Math.min(x-left,right-x);
+      const lift=Math.max(0,4-Math.floor(edge/4));
+      const side=edge<hip+Math.round(t*7);
+      const course=(y-ridge)%6, rib=(x+Math.round((x-(left+right)/2)*t*.055))%6;
+      const base=side && x>(left+right)/2 ? '#873b43' : '#b95550';
+      const color=course===5 ? '#813a40' : rib===0 ? '#953f42' : rib===1 ? '#db7462' : base;
+      p.rect(color,x,y-lift,1);
+      if (y===eave) {
+        p.rect('#623238',x,y-lift+1,1,2);
+        p.rect('#553b32',x,y-lift+3,1,3);
+        if (x%8<3) p.rect('#ac7954',x,y-lift+4,1,2);
+      }
+    }
+  }
+  p.rect('#71383b',left+hip-4,ridge-3,right-left-2*hip+9,4);
+  p.rect('#ef9b79',left+hip-5,ridge-4,right-left-2*hip+11,2);
+}
+
+function drawRoofscape(p) {
+  roof(p,167,315,-20,13);
+  roof(p,4,188,-39,12);
+  for (const [x,w] of [[17,162],[185,115]]) p.rect('#4b30343b',x,19,w,4);
 }
 
 function createArt() {
   const atlas = createAtlas();
-  return { atlas, grounds: createGround(atlas), night: createNight() };
+  const roofs = surface(WIDTH, ROOFLINE+26);
+  drawRoofscape(painter(roofs.getContext('2d'),0,ROOFLINE));
+  return { atlas, roofs, grounds: createGround(atlas), night: createNight() };
 }
 
 // Mismo mapa, encuadre inicial y personaje para el póster y la tarjeta social.
 export function drawStudioPoster(canvas) {
   canvas.width = WIDTH;
-  canvas.height = HEIGHT;
+  canvas.height = HEIGHT + ROOFLINE;
   const ctx = canvas.getContext('2d', { alpha: false });
   ctx.imageSmoothingEnabled = false;
-  drawScene(ctx, createArt(), { x: 0, y: 0, width: WIDTH, height: HEIGHT }, ENTRANCE, 'up', 0, 0, null, false, null);
+  drawScene(ctx, createArt(), { x: 0, y: -ROOFLINE, width: WIDTH, height: HEIGHT + ROOFLINE }, ENTRANCE, 'up', 0, 0, null, false, null);
 }
 
 export function createStudioWorld({ canvas, onProximityChange, onZoneChange, onInteract, reducedMotion }) {
@@ -776,8 +866,12 @@ export function createStudioWorld({ canvas, onProximityChange, onZoneChange, onI
     if (!available || !availableHeight) return;
     const mode = frame.dataset.mode;
     const targetWidth = mode === 'mobile' ? 150 : mode === 'tablet' ? 280 : WIDTH;
-    const targetHeight = mode === 'tablet' ? 252 : HEIGHT;
-    const scale = Math.max(1, Math.round(Math.max(available / targetWidth, availableHeight / targetHeight)));
+    const targetHeight = mode === 'desktop' ? HEIGHT + ROOFLINE : mode === 'tablet' ? 252 : HEIGHT;
+    const widthRatio = available / targetWidth;
+    const heightRatio = availableHeight / targetHeight;
+    const scale = Math.max(1, mode === 'desktop'
+      ? Math.floor(Math.min(widthRatio, heightRatio))
+      : Math.round(mode === 'mobile' ? widthRatio : Math.max(widthRatio, heightRatio)));
     const width = Math.ceil(available / scale);
     const height = Math.ceil(availableHeight / scale);
     if (canvas.width !== width) canvas.width = width;
@@ -810,8 +904,9 @@ export function createStudioWorld({ canvas, onProximityChange, onZoneChange, onI
     const now = position.y >= 110 ? 'patio' : position.x < 160 ? 'taller' : 'galeria';
     if (now !== zone) { zone = now; onZoneChange?.(zone); }
     const touch = frame.dataset.mode !== 'desktop';
+    view.touch = touch;
     view.x = cameraPosition(position.x, view.width, WIDTH);
-    view.y = cameraPosition(position.y, view.height, HEIGHT, touch ? 30 : 0);
+    view.y = cameraPosition(position.y + ROOFLINE, view.height, HEIGHT + ROOFLINE, touch ? 30 : 0) - ROOFLINE;
     if (!near) { onProximityChange?.(null); return; }
     const scale = canvas.clientWidth / view.width;
     onProximityChange?.({

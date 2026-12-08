@@ -12,12 +12,13 @@
 <main id="contenido" tabindex="-1"><section class="game-start" data-game-start aria-labelledby="game-title">
     <div class="game-start-inner">
       <h1 id="game-title"><span>Paola<br>Quezada</span><small>Portafolio</small></h1>
+      <p class="game-intro">¡Hola! Soy Pau. ¿Entramos a mi taller?</p>
       <div class="game-modes" role="group" aria-label="Elegir dispositivo">
         <button type="button" data-action="explore-studio" data-mode="mobile" aria-controls="studio-game" aria-expanded="false">
-          <span class="device-icon device-mobile" aria-hidden="true"></span><span><strong>Móvil</strong><small>Cruceta táctil</small></span>
+          <span class="device-icon device-mobile" aria-hidden="true"></span><span><strong>Móvil</strong><small>Joystick táctil</small></span>
         </button>
         <button type="button" data-action="explore-studio" data-mode="tablet" aria-controls="studio-game" aria-expanded="false">
-          <span class="device-icon device-tablet" aria-hidden="true"></span><span><strong>Tablet</strong><small>Palanca táctil</small></span>
+          <span class="device-icon device-tablet" aria-hidden="true"></span><span><strong>Tablet</strong><small>Joystick táctil</small></span>
         </button>
         <button type="button" data-action="explore-studio" data-mode="desktop" aria-controls="studio-game" aria-expanded="false">
           <span class="device-icon device-desktop" aria-hidden="true"></span><span><strong>Computadora</strong><small>WASD y ratón</small></span>
@@ -55,7 +56,7 @@
         class="studio-poster"
         src="./assets/studio-poster.webp"
         width="1280"
-        height="832"
+        height="1024"
         fetchpriority="high"
         decoding="async"
         alt="Casa japonesa en pixel art, con taller, galería, bonsáis y cerezos rosados. Una niña espera junto al puente del patio."
@@ -101,12 +102,9 @@
   </div>
 
   <div class="studio-touch-controls" aria-label="Controles táctiles para caminar">
-      <div class="tablet-stick" data-joystick aria-hidden="true"><span></span></div>
-      <div class="dpad" role="group" aria-label="Mover personaje">
-        <button type="button" class="dpad-up" data-dpad="up" aria-label="Caminar hacia arriba">↑</button>
-        <button type="button" class="dpad-left" data-dpad="left" aria-label="Caminar a la izquierda">←</button>
-        <button type="button" class="dpad-right" data-dpad="right" aria-label="Caminar a la derecha">→</button>
-        <button type="button" class="dpad-down" data-dpad="down" aria-label="Caminar hacia abajo">↓</button>
+      <div class="studio-steering" aria-hidden="true">
+        <span>Arrastra</span>
+        <div class="studio-stick" data-joystick><span></span></div>
       </div>
       <div class="touch-actions" role="group" aria-label="Acciones">
         <button type="button" data-action="mobile-back" aria-label="Cerrar o salir">B</button>
@@ -118,7 +116,7 @@
     <div class="studio-help">
       <p class="help-default">Elige una estación del mapa para abrirla.</p>
       <p class="help-explore help-keyboard"><kbd>WASD</kbd> o flechas para caminar · <kbd>E</kbd> para interactuar · <kbd>Esc</kbd> para volver</p>
-      <p class="help-explore help-touch">Toca un destino para caminar hasta él.</p>
+      <p class="help-explore help-touch">Arrastra la palanca para moverte o toca un destino para caminar hasta él.</p>
       <p class="help-fallback" data-canvas-fallback hidden>El recorrido no está disponible. Elige una estación del mapa.</p>
     </div>
   </div>

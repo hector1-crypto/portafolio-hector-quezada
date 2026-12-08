@@ -73,7 +73,6 @@
   const stick = studioRoot.querySelector('[data-joystick]');
   const mobileBackBtn = studioRoot.querySelector('[data-action="mobile-back"]');
   const mobileInteractBtn = studioRoot.querySelector('[data-action="mobile-interact"]');
-  const dpadBtns = Array.from(studioRoot.querySelectorAll('[data-dpad]'));
 
   const modalBackdrop = document.querySelector('[data-studio-modals]');
   const modals = modalBackdrop ? Array.from(modalBackdrop.querySelectorAll('[data-modal-id]')) : [];
@@ -160,6 +159,7 @@
     const target = modals.find(m => m.dataset.modalId === panelId);
     if (!target) return;
 
+    releaseStick();
     lastTrigger = triggerEl || document.activeElement;
     closeMessage(false);
     for (const m of modals) m.hidden = m !== target;
@@ -280,6 +280,7 @@
   }
   menuBtn.addEventListener('click', () => {
     if (closeMenu()) return;
+    releaseStick();
     world?.clearInput();
     menuBtn.setAttribute('aria-expanded', 'true');
   });
@@ -301,6 +302,7 @@
   }
 
   function openMessage(title, body, trigger) {
+    releaseStick();
     messageTrigger = trigger;
     messageTitle.textContent = title;
     messageBody.textContent = body;
@@ -387,8 +389,7 @@
       const mode = triggerBtn.dataset.mode;
       announce(mode === 'desktop'
         ? 'Usa WASD o las flechas para caminar y E para interactuar.'
-        : mode === 'mobile' ? 'Usa la cruceta para caminar y A para interactuar.'
-          : 'Usa la palanca para caminar y A para interactuar.');
+        : 'Arrastra la palanca para caminar. Usa A para interactuar y B para volver.');
     } else {
       const firstPin = studioRoot.querySelector('[data-hotspot]');
       if (firstPin) firstPin.focus({ preventScroll: true });
@@ -396,6 +397,7 @@
   }
 
   function exitExploreMode() {
+    releaseStick();
     if (activeModal) closeStudioPanel();
     closeMessage(false);
     exploring = false;
@@ -481,27 +483,6 @@
     canvas.addEventListener('pointercancel', () => { downPt = null; });
   }
 
-  // Control táctil sencillo (D-pad) en modo caminable móvil
-  for (const btn of dpadBtns) {
-    const dir = btn.dataset.dpad;
-    btn.addEventListener('pointerdown', ev => {
-      if (!world || !exploring || activeModal || !message.hidden) return;
-      ev.preventDefault();
-      btn.setPointerCapture(ev.pointerId);
-      world.setKey(dir, true);
-    });
-    const release = () => world?.setKey(dir, false);
-    btn.addEventListener('pointerup', release);
-    btn.addEventListener('pointercancel', release);
-    btn.addEventListener('lostpointercapture', release);
-    btn.addEventListener('click', ev => {
-      if (!ev.detail && world && exploring && message.hidden && !activeModal) {
-        world.setKey(dir, true);
-        setTimeout(release, 100);
-      }
-    });
-  }
-
   let stickPointer = null;
   const stickThumb = stick.firstElementChild;
   function moveStick(ev) {
@@ -509,25 +490,38 @@
     const bounds = stick.getBoundingClientRect();
     const x = ev.clientX - bounds.left - bounds.width / 2;
     const y = ev.clientY - bounds.top - bounds.height / 2;
-    const radius = Math.max(28, Math.hypot(x, y));
-    stickThumb.style.transform = `translate(${Math.round(x / radius * 26)}px, ${Math.round(y / radius * 26)}px)`;
-    world.setJoystick(x / radius, y / radius);
+    const distance = Math.hypot(x, y);
+    const radius = (bounds.width - stickThumb.offsetWidth) / 2 - 4;
+    const deadZone = 5;
+    const strength = Math.min(1, Math.max(0, (distance - deadZone) / (radius - deadZone)));
+    const dx = distance ? x / distance * strength : 0;
+    const dy = distance ? y / distance * strength : 0;
+    stickThumb.style.transform = `translate(${Math.round(dx * radius)}px, ${Math.round(dy * radius)}px)`;
+    world.setJoystick(dx, dy);
   }
-  function releaseStick() {
+  function releaseStick(ev) {
+    if (stickPointer === null || (ev && ev.pointerId !== stickPointer)) return;
+    const pointer = stickPointer;
     stickPointer = null;
+    if (stick.hasPointerCapture(pointer)) stick.releasePointerCapture(pointer);
+    delete stick.dataset.dragging;
     stickThumb.style.transform = '';
     world?.setJoystick(0, 0);
   }
   stick.addEventListener('pointerdown', ev => {
-    if (stickPointer !== null || !world || !exploring || activeModal || !message.hidden) return;
+    if (ev.button !== 0 || stickPointer !== null || !world || !exploring || activeModal || !message.hidden) return;
+    ev.preventDefault();
+    closeMenu();
+    viewport.focus({ preventScroll: true });
     stickPointer = ev.pointerId;
+    stick.dataset.dragging = '';
     stick.setPointerCapture(ev.pointerId);
     moveStick(ev);
   });
   stick.addEventListener('pointermove', moveStick);
-  stick.addEventListener('pointerup', releaseStick);
-  stick.addEventListener('pointercancel', releaseStick);
-  stick.addEventListener('lostpointercapture', releaseStick);
+  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    stick.addEventListener(event, releaseStick);
+  }
 
   // Teclado acotado exclusivamente al modo explorar activo
   const KEY_MAP = {
