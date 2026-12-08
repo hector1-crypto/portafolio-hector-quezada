@@ -51,18 +51,20 @@
     });
   }
 
-  // 3. Estudio en miniatura en portada (index.html)
+  // 3. Estudio jugable en portada (index.html)
   const studioRoot = document.querySelector('[data-studio]');
   if (!studioRoot) return;
 
   const viewport = studioRoot.querySelector('[data-studio-viewport]');
   const canvas = studioRoot.querySelector('[data-studio-canvas]');
   const exploreBtns = Array.from(document.querySelectorAll('[data-action="explore-studio"]'));
+  const modesGroup = document.querySelector('.game-modes');
   const menuBtn = studioRoot.querySelector('[data-game-menu]');
   const exitBtn = studioRoot.querySelector('[data-action="exit-studio"]');
   const entranceBtn = studioRoot.querySelector('[data-action="return-entrance"]');
   const lightBtn = studioRoot.querySelector('[data-action="toggle-light"]');
   const proxBtn = studioRoot.querySelector('[data-proximity-prompt]');
+  const proxKey = studioRoot.querySelector('[data-proximity-key]');
   const proxLabel = studioRoot.querySelector('[data-proximity-label]');
   const zoneBadge = studioRoot.querySelector('[data-zone-badge]');
   const liveStatus = studioRoot.querySelector('[data-studio-status]');
@@ -88,6 +90,15 @@
   let messageTrigger = null;
   let inertWhileModal = [];
 
+  // Caché de estado DOM para escribir únicamente cuando cambia el contenido real
+  let cachedZoneText = zoneBadge?.textContent || '';
+  let cachedProxHidden = proxBtn ? proxBtn.hidden : true;
+  let cachedProxLabel = proxLabel?.textContent || '';
+  let cachedProxKey = proxKey?.textContent || '';
+  let cachedInteractDisabled = mobileInteractBtn ? mobileInteractBtn.disabled : true;
+  let cachedInteractAria = mobileInteractBtn?.getAttribute('aria-label') || 'Interactuar';
+  let cachedAnnounce = '';
+
   const ZONE_NAMES = {
     patio: 'Patio de entrada',
     taller: 'El Taller · Servicios y Proceso',
@@ -95,8 +106,40 @@
   };
 
   const announce = text => {
-    if (liveStatus) liveStatus.textContent = text;
+    if (liveStatus && text !== cachedAnnounce) {
+      cachedAnnounce = text;
+      liveStatus.textContent = text;
+    }
   };
+
+  function syncProximityDom(info) {
+    const label = info?.station?.actionLabel || '';
+    const keyText = info?.touch ? 'A' : 'E';
+    const shouldHide = !label;
+    const shouldDisable = !label;
+    const nextAria = label ? 'Interactuar: ' + label : 'Interactuar';
+
+    if (proxBtn && cachedProxHidden !== shouldHide) {
+      cachedProxHidden = shouldHide;
+      proxBtn.hidden = shouldHide;
+    }
+    if (label && proxLabel && cachedProxLabel !== label) {
+      cachedProxLabel = label;
+      proxLabel.textContent = label;
+    }
+    if (label && proxKey && cachedProxKey !== keyText) {
+      cachedProxKey = keyText;
+      proxKey.textContent = keyText;
+    }
+    if (mobileInteractBtn && cachedInteractDisabled !== shouldDisable) {
+      cachedInteractDisabled = shouldDisable;
+      mobileInteractBtn.disabled = shouldDisable;
+    }
+    if (mobileInteractBtn && cachedInteractAria !== nextAria) {
+      cachedInteractAria = nextAria;
+      mobileInteractBtn.setAttribute('aria-label', nextAria);
+    }
+  }
 
   function loadPanelImages(panel) {
     for (const img of panel.querySelectorAll('img[data-deferred-src]')) {
@@ -104,6 +147,23 @@
       img.src = img.dataset.deferredSrc;
       img.removeAttribute('data-deferred-src');
     }
+  }
+
+  // Navegación por flechas en la pantalla de título RPG
+  if (modesGroup && exploreBtns.length > 1) {
+    modesGroup.addEventListener('keydown', ev => {
+      const idx = exploreBtns.indexOf(document.activeElement);
+      if (idx < 0) return;
+      let next = -1;
+      if (ev.key === 'ArrowRight' || ev.key === 'ArrowDown') next = (idx + 1) % exploreBtns.length;
+      else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowUp') next = (idx - 1 + exploreBtns.length) % exploreBtns.length;
+      else if (ev.key === 'Home') next = 0;
+      else if (ev.key === 'End') next = exploreBtns.length - 1;
+      if (next >= 0) {
+        ev.preventDefault();
+        exploreBtns[next].focus();
+      }
+    });
   }
 
   // Gestión de pestañas accesibles dentro de los paneles del estudio (Taller y Galería)
@@ -163,7 +223,6 @@
     lastTrigger = triggerEl || document.activeElement;
     closeMessage(false);
     for (const m of modals) m.hidden = m !== target;
-    // Hidratar imágenes diferidas del modal únicamente cuando se abre
     modalBackdrop.hidden = false;
     activeModal = target;
     document.body.classList.add('has-studio-modal');
@@ -181,7 +240,6 @@
     if (opts.tab) activateTab(target, opts.tab);
     if (opts.family) activateTab(target, opts.family);
 
-    // Si es el panel de un caso destacado individual, mostrar la ficha solicitada
     if (panelId === 'caso' && opts.projectKey) {
       for (const card of target.querySelectorAll('[data-case-preview]')) {
         card.hidden = card.dataset.casePreview !== opts.projectKey;
@@ -264,6 +322,7 @@
     navBtn.addEventListener('click', ev => {
       if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
       ev.preventDefault();
+      closeMenu();
       const target = navBtn.dataset.hudOpen;
       if (target === 'contacto') openStudioPanel('contacto', {}, navBtn);
       else if (target === 'servicios') openStudioPanel('taller', { tab: 'servicios' }, navBtn);
@@ -286,10 +345,19 @@
   });
   canvas.addEventListener('pointerdown', () => closeMenu());
 
-  function updateLighting(evening) {
-    lightBtn.setAttribute('aria-pressed', String(evening));
-    lightBtn.textContent = evening ? 'Modo día' : 'Modo tarde';
-    announce(evening ? 'Luz cálida de taller activada.' : 'Luz natural de día activada.');
+  function updateLighting(evening, shouldAnnounce = true) {
+    if (!lightBtn) return;
+    const pressed = String(Boolean(evening));
+    const nextLabel = evening ? 'Modo día' : 'Modo tarde';
+    if (lightBtn.getAttribute('aria-pressed') !== pressed) {
+      lightBtn.setAttribute('aria-pressed', pressed);
+    }
+    if (lightBtn.textContent !== nextLabel) {
+      lightBtn.textContent = nextLabel;
+    }
+    if (shouldAnnounce) {
+      announce(evening ? 'Luz cálida de tarde activada.' : 'Luz natural de día activada.');
+    }
   }
 
   function closeMessage(restore = true) {
@@ -307,13 +375,12 @@
     messageTitle.textContent = title;
     messageBody.textContent = body;
     message.hidden = false;
-    world.setPanelOpen(true);
+    world?.setPanelOpen(true);
     message.focus({ preventScroll: true });
   }
 
   message.addEventListener('click', () => closeMessage());
 
-  // El mapa queda disponible mientras se carga el módulo y si falla el contexto 2D.
   async function ensureWorldLoaded() {
     if (world) return world;
     if (loadingWorld) return loadingWorld;
@@ -327,26 +394,21 @@
           reducedMotion,
           onZoneChange(zone) {
             const label = ZONE_NAMES[zone] || 'Estudio';
-            zoneBadge.textContent = label;
+            if (zoneBadge && cachedZoneText !== label) {
+              cachedZoneText = label;
+              zoneBadge.textContent = label;
+            }
             announce('Área actual: ' + label + '.');
           },
           onProximityChange(info) {
-            const label = info?.station.actionLabel;
-            proxBtn.hidden = !label;
-            mobileInteractBtn.disabled = !label;
-            if (label) {
-              proxLabel.textContent = label;
-              mobileInteractBtn.setAttribute('aria-label', 'Interactuar: ' + label);
-            } else {
-              mobileInteractBtn.setAttribute('aria-label', 'Interactuar');
-            }
+            syncProximityDom(info);
           },
           onInteract(st, extra) {
             const control = document.activeElement;
             const trigger = control === proxBtn || control === mobileInteractBtn ? control : viewport;
             if (st.panel === 'toggle-light') {
-              updateLighting(extra.evening);
-              openMessage(st.actionLabel, extra.evening ? 'La luz baja y el taller se ilumina con los faroles.' : 'La luz de día vuelve al estudio.', trigger);
+              updateLighting(extra.evening, true);
+              openMessage(st.actionLabel, extra.evening ? 'Cae la tarde y los faroles del estudio iluminan la casa.' : 'La luz clara de día vuelve al estudio y al jardín.', trigger);
             } else if (st.message) openMessage(st.actionLabel, st.message, trigger);
             else if (st.panel === 'contacto') openStudioPanel('contacto', {}, trigger);
             else if (st.panel === 'taller') openStudioPanel('taller', { tab: st.tab }, trigger);
@@ -356,6 +418,7 @@
         });
         if (!instance) throw new Error('No se pudo iniciar el recorrido');
         world = instance;
+        updateLighting(instance.isEvening(), false);
         studioRoot.classList.add('has-canvas');
         return world;
       } catch {
@@ -370,9 +433,10 @@
   async function enterExploreMode(triggerBtn) {
     exploring = true;
     exploreTrigger = triggerBtn;
-    studioRoot.dataset.mode = triggerBtn.dataset.mode;
-    viewport.dataset.mode = triggerBtn.dataset.mode;
-    document.body.dataset.studioMode = triggerBtn.dataset.mode;
+    const mode = triggerBtn.dataset.mode;
+    studioRoot.dataset.mode = mode;
+    viewport.dataset.mode = mode;
+    document.body.dataset.studioMode = mode;
     studioRoot.classList.add('is-exploring');
     document.body.classList.add('studio-exploring-active');
     for (const b of exploreBtns) b.setAttribute('aria-expanded', 'true');
@@ -382,14 +446,14 @@
     const instance = await ensureWorldLoaded();
     if (!exploring || exploreTrigger !== triggerBtn) return;
     if (instance) {
+      updateLighting(instance.isEvening(), false);
       instance.returnToEntrance();
       instance.resume();
       viewport.tabIndex = 0;
       viewport.focus({ preventScroll: true });
-      const mode = triggerBtn.dataset.mode;
       announce(mode === 'desktop'
-        ? 'Usa WASD o las flechas para caminar y E para interactuar.'
-        : 'Arrastra la palanca para caminar. Usa A para interactuar y B para volver.');
+        ? 'Usa WASD o las flechas para caminar y E para abrir estaciones.'
+        : 'Mueve la palanca para caminar. Usa A para abrir estaciones y B para cerrar diálogos.');
     } else {
       const firstPin = studioRoot.querySelector('[data-hotspot]');
       if (firstPin) firstPin.focus({ preventScroll: true });
@@ -407,10 +471,10 @@
     delete document.body.dataset.studioMode;
     window.scrollTo({ top: 0, behavior: 'instant' });
     for (const b of exploreBtns) b.setAttribute('aria-expanded', 'false');
-    if (proxBtn) proxBtn.hidden = true;
+    syncProximityDom(null);
     if (world) world.suspend();
     viewport.tabIndex = -1;
-    announce('Saliste del modo explorar.');
+    announce('Volviste a la pantalla de título.');
     (exploreTrigger || exploreBtns[0])?.focus({ preventScroll: true });
   }
 
@@ -434,7 +498,7 @@
         closeMessage(false);
         closeMenu();
         world.returnToEntrance();
-        announce('De vuelta en el patio de entrada.');
+        announce('De vuelta en el puente de entrada.');
         viewport.focus({ preventScroll: true });
       }
     });
@@ -445,7 +509,7 @@
       if (world) {
         closeMessage(false);
         closeMenu();
-        updateLighting(world.toggleLighting());
+        updateLighting(world.toggleLighting(), true);
         viewport.focus({ preventScroll: true });
       }
     });
@@ -464,15 +528,18 @@
     });
   }
 
-  // Selección con ratón o toque sobre el lienzo
+  // Selección con ratón o toque sobre el lienzo (ignorando toques secundarios mientras se usa el joystick)
   if (canvas) {
     let downPt = null;
     canvas.addEventListener('pointerdown', ev => {
-      if (!exploring || !world || activeModal || !message.hidden || !ev.isPrimary || ev.button !== 0) return;
+      if (!exploring || !world || activeModal || !message.hidden || stickPointer !== null || !ev.isPrimary || ev.button !== 0) return;
       downPt = { x: ev.clientX, y: ev.clientY, pointer: ev.pointerId };
     });
     canvas.addEventListener('pointerup', ev => {
-      if (downPt?.pointer !== ev.pointerId || !exploring || !world || activeModal) return;
+      if (downPt?.pointer !== ev.pointerId || !exploring || !world || activeModal || stickPointer !== null) {
+        if (downPt?.pointer === ev.pointerId) downPt = null;
+        return;
+      }
       const moved = Math.hypot(ev.clientX - downPt.x, ev.clientY - downPt.y);
       downPt = null;
       if (moved < 10) {
@@ -483,45 +550,98 @@
     canvas.addEventListener('pointercancel', () => { downPt = null; });
   }
 
+  // Joystick circular continuo con caché geométrica, zona muerta, multitáctil y liberación garantizada fuera del control
   let stickPointer = null;
+  let stickMetrics = null;
+  let lastThumbX = 0;
+  let lastThumbY = 0;
   const stickThumb = stick.firstElementChild;
-  function moveStick(ev) {
-    if (ev.pointerId !== stickPointer || !world || activeModal || !message.hidden) return;
+
+  function measureStick() {
     const bounds = stick.getBoundingClientRect();
-    const x = ev.clientX - bounds.left - bounds.width / 2;
-    const y = ev.clientY - bounds.top - bounds.height / 2;
-    const distance = Math.hypot(x, y);
-    const radius = (bounds.width - stickThumb.offsetWidth) / 2 - 4;
-    const deadZone = 5;
-    const strength = Math.min(1, Math.max(0, (distance - deadZone) / (radius - deadZone)));
-    const dx = distance ? x / distance * strength : 0;
-    const dy = distance ? y / distance * strength : 0;
-    stickThumb.style.transform = `translate(${Math.round(dx * radius)}px, ${Math.round(dy * radius)}px)`;
-    world.setJoystick(dx, dy);
+    const thumbW = stickThumb.offsetWidth || 40;
+    const radius = Math.max(16, (bounds.width - thumbW) / 2 - 4);
+    stickMetrics = {
+      cx: bounds.left + bounds.width / 2,
+      cy: bounds.top + bounds.height / 2,
+      radius,
+      deadZone: 6
+    };
+    return stickMetrics;
   }
+
+  function moveStick(ev) {
+    if (ev.pointerId !== stickPointer) return;
+    if (!world || activeModal || !message.hidden) {
+      releaseStick();
+      return;
+    }
+    const m = stickMetrics || measureStick();
+    const x = ev.clientX - m.cx;
+    const y = ev.clientY - m.cy;
+    const distance = Math.hypot(x, y);
+    const span = Math.max(1, m.radius - m.deadZone);
+    const strength = distance <= m.deadZone ? 0 : Math.min(1, (distance - m.deadZone) / span);
+    const dx = distance > 0 ? (x / distance) * strength : 0;
+    const dy = distance > 0 ? (y / distance) * strength : 0;
+    const tx = Math.round(dx * m.radius);
+    const ty = Math.round(dy * m.radius);
+    if (tx !== lastThumbX || ty !== lastThumbY) {
+      lastThumbX = tx;
+      lastThumbY = ty;
+      stickThumb.style.transform = tx || ty ? `translate(${tx}px, ${ty}px)` : '';
+    }
+    world.setJoystick(dx, dy, true);
+  }
+
   function releaseStick(ev) {
-    if (stickPointer === null || (ev && ev.pointerId !== stickPointer)) return;
+    if (stickPointer === null || (ev && ev.pointerId !== undefined && ev.pointerId !== stickPointer)) return;
     const pointer = stickPointer;
     stickPointer = null;
-    if (stick.hasPointerCapture(pointer)) stick.releasePointerCapture(pointer);
+    stickMetrics = null;
+    try {
+      if (stick.hasPointerCapture(pointer)) stick.releasePointerCapture(pointer);
+    } catch {}
     delete stick.dataset.dragging;
-    stickThumb.style.transform = '';
-    world?.setJoystick(0, 0);
+    if (lastThumbX !== 0 || lastThumbY !== 0 || stickThumb.style.transform) {
+      lastThumbX = 0;
+      lastThumbY = 0;
+      stickThumb.style.transform = '';
+    }
+    world?.setJoystick(0, 0, false);
   }
+
   stick.addEventListener('pointerdown', ev => {
-    if (ev.button !== 0 || stickPointer !== null || !world || !exploring || activeModal || !message.hidden) return;
+    if ((ev.pointerType === 'mouse' && ev.button !== 0) || stickPointer !== null || !world || !exploring || activeModal || !message.hidden) return;
     ev.preventDefault();
+    ev.stopPropagation();
     closeMenu();
     viewport.focus({ preventScroll: true });
     stickPointer = ev.pointerId;
     stick.dataset.dragging = '';
-    stick.setPointerCapture(ev.pointerId);
+    measureStick();
+    try {
+      stick.setPointerCapture(ev.pointerId);
+    } catch {}
+    // Cancelar de inmediato cualquier ruta activa incluso dentro de la zona muerta
+    world.cancelRoute();
     moveStick(ev);
   });
-  stick.addEventListener('pointermove', moveStick);
-  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-    stick.addEventListener(event, releaseStick);
-  }
+
+  window.addEventListener('pointermove', moveStick, { passive: true });
+  window.addEventListener('pointerup', releaseStick, { passive: true });
+  window.addEventListener('pointercancel', releaseStick, { passive: true });
+  stick.addEventListener('lostpointercapture', releaseStick);
+  stick.addEventListener('contextmenu', ev => { ev.preventDefault(); releaseStick(); });
+  window.addEventListener('resize', () => { if (stickPointer !== null) measureStick(); });
+
+  // Respaldo adicional ante liberación táctil fuera del navegador en móviles
+  window.addEventListener('touchend', ev => {
+    if (stickPointer !== null && ev.touches.length === 0) releaseStick();
+  }, { passive: true });
+  window.addEventListener('touchcancel', () => {
+    if (stickPointer !== null) releaseStick();
+  }, { passive: true });
 
   // Teclado acotado exclusivamente al modo explorar activo
   const KEY_MAP = {
@@ -537,7 +657,7 @@
     const tag = document.activeElement?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
-    if (ev.key === 'Escape') {
+    if (ev.key === 'Escape' || (!message.hidden && ev.code === 'KeyB')) {
       ev.preventDefault();
       if (!ev.repeat) back();
       return;
@@ -567,9 +687,14 @@
     if (dir) world.setKey(dir, false);
   });
 
-  window.addEventListener('blur', () => {
+  const resetAllInputs = () => {
     releaseStick();
     if (world) world.clearInput();
+  };
+  window.addEventListener('blur', resetAllInputs);
+  window.addEventListener('pagehide', resetAllInputs);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) resetAllInputs();
   });
 
   motionQuery.addEventListener('change', ev => {
