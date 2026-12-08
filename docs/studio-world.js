@@ -3,9 +3,9 @@ const TILE = 16;
 const WIDTH = 320;
 const HEIGHT = 208;
 const ROOFLINE = 48;
-const PAD_X = 128;
-const PAD_TOP = 64;
-const PAD_BOTTOM = 72;
+const PAD_X = 160;
+const PAD_TOP = 80;
+const PAD_BOTTOM = 160;
 const FULL_W = WIDTH + PAD_X * 2;
 const FULL_H = HEIGHT + PAD_TOP + PAD_BOTTOM;
 const COLS = WIDTH / TILE;
@@ -875,7 +875,7 @@ function createRoofSurface(evening) {
     for (let dy = 0; dy < 4; dy++) hline(x, ROOFLINE + 19 + dy, len, pal.dropShadow);
   }
   ctx.putImageData(img, 0, 0);
-  return canvas;
+  return { canvas, pixels: buf, width: w, height: h };
 }
 
 function createAtlas() {
@@ -974,7 +974,7 @@ function createBackdrops(atlas) {
     ctx.drawImage(baseTiles, 0, 0);
     drawArchitecture(painter(ctx, PAD_X, PAD_TOP), evening);
     const roofs = createRoofSurface(evening);
-    ctx.drawImage(roofs, PAD_X, PAD_TOP - ROOFLINE);
+    ctx.drawImage(roofs.canvas, PAD_X, PAD_TOP - ROOFLINE);
     const cherrySprites = atlas.objectsDay.get(GARDEN_CHERRY);
     for (const [cx, cy] of [[-46, 27], [-39, 126], [324, 45], [318, 132]]) {
       stamp(ctx, atlas, cherrySprites[0], PAD_X + cx, PAD_TOP + cy);
@@ -1042,17 +1042,15 @@ const BAYER4 = new Uint8Array([
 
 // Máscara de iluminación de atardecer precalculada en un solo pase Uint32Array (< 1,5 ms, cero fillRects).
 // Compone luz rasante cálida desde poniente, sombra fría bajo aleros y al este, acumulación suave de focos y corredor de entrada.
-function createEveningOverlay(roofsCanvas) {
+function createEveningOverlay(roofData) {
   const layer = surface(FULL_W, FULL_H);
   const ctx = layer.getContext('2d');
   const img = ctx.createImageData(FULL_W, FULL_H);
   const buf = new Uint32Array(img.data.buffer);
 
-  const roofW = roofsCanvas.width;
-  const roofH = roofsCanvas.height;
-  const roofPixels = new Uint32Array(
-    roofsCanvas.getContext('2d').getImageData(0, 0, roofW, roofH).data.buffer
-  );
+  const roofW = roofData.width;
+  const roofH = roofData.height;
+  const roofPixels = roofData.pixels;
 
   // Fuentes locales [wx, wy, rx, ry, intensity]: cada una anclada a su soporte visible y núcleo brillante.
   const rawLights = [
@@ -1089,19 +1087,29 @@ function createEveningOverlay(roofsCanvas) {
     [266, 148, 24, 19, 0.76]
   ];
 
-  const nLights = rawLights.length;
-  const lxArr = new Float32Array(nLights);
-  const lyArr = new Float32Array(nLights);
-  const irx2Arr = new Float32Array(nLights);
-  const iry2Arr = new Float32Array(nLights);
-  const strArr = new Float32Array(nLights);
-  for (let i = 0; i < nLights; i++) {
+  // Acumular cada foco únicamente dentro de su caja delimitadora local (~59 mil sumas en vez de 5,3 millones)
+  const lightField = new Float32Array(FULL_W * FULL_H);
+  for (let i = 0; i < rawLights.length; i++) {
     const [lx, ly, rx, ry, s] = rawLights[i];
-    lxArr[i] = lx;
-    lyArr[i] = ly;
-    irx2Arr[i] = 1 / (rx * rx);
-    iry2Arr[i] = 1 / (ry * ry);
-    strArr[i] = s;
+    const irx2 = 1 / (rx * rx);
+    const iry2 = 1 / (ry * ry);
+    const x0 = Math.max(0, Math.ceil(lx - rx + PAD_X));
+    const x1 = Math.min(FULL_W - 1, Math.floor(lx + rx + PAD_X));
+    const y0 = Math.max(0, Math.ceil(ly - ry + PAD_TOP));
+    const y1 = Math.min(FULL_H - 1, Math.floor(ly + ry + PAD_TOP));
+    for (let py = y0; py <= y1; py++) {
+      const dy = (py - PAD_TOP) - ly;
+      const dy2 = dy * dy * iry2;
+      const rowOff = py * FULL_W;
+      for (let px = x0; px <= x1; px++) {
+        const dx = (px - PAD_X) - lx;
+        const d2 = dx * dx * irx2 + dy2;
+        if (d2 < 1) {
+          const t = 1 - d2;
+          lightField[rowOff + px] += s * t * t;
+        }
+      }
+    }
   }
 
   // Escalera cromática continua de atardecer: núcleo ámbar -> luz templada -> neutro -> penumbra azul -> sombra fría de alero
@@ -1147,17 +1155,7 @@ function createEveningOverlay(roofsCanvas) {
         }
       }
 
-      // Acumulación cuadrática suave de todas las fuentes cercanas (evita anillos concéntricos duros)
-      let light = 0;
-      for (let i = 0; i < nLights; i++) {
-        const dx = wx - lxArr[i];
-        const dy = wy - lyArr[i];
-        const d2 = dx * dx * irx2Arr[i] + dy * dy * iry2Arr[i];
-        if (d2 < 1) {
-          const t = 1 - d2;
-          light += strArr[i] * t * t;
-        }
-      }
+      const light = lightField[rowOff + px];
 
       // Luz ambiente base: luz rasante cálida desde el oeste (izquierda) enfriándose hacia el este (derecha)
       const westWarmth = Math.max(0, Math.min(1, 1 - (wx + 36) / 390));
@@ -1238,7 +1236,11 @@ function drawScene(ctx, art, view, position, dir, step, time, near, evening, tar
   const ox = -view.x;
   const oy = -view.y;
 
-  // 1. Capa base estática acolchada (incluye suelo, arquitectura, ambos tejados y márgenes exteriores en 1 drawImage)
+  // 1. Respaldo de color exterior + capa base estática acolchada (incluye suelo, arquitectura, ambos tejados y amplios márgenes)
+  if (ox - PAD_X > 0 || oy - PAD_TOP > 0 || ox - PAD_X + FULL_W < view.width || oy - PAD_TOP + FULL_H < view.height) {
+    ctx.fillStyle = evening ? '#2B4A4A' : LEAF[2];
+    ctx.fillRect(0, 0, view.width, view.height);
+  }
   ctx.drawImage(evening ? backdrops.evening : backdrops.day, ox - PAD_X, oy - PAD_TOP);
 
   // 2. Animación discreta del canal cuando el movimiento está permitido

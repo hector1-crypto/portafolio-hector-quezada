@@ -226,11 +226,10 @@ html.has-js body.inicio.studio-exploring-active .game-start { display: none; }
 }
 .game-start::before {
   inset: 0;
-  background: url("./assets/studio-poster.webp") center 38% / cover no-repeat;
+  background: url("./assets/studio-poster.webp") center 34% / cover no-repeat;
   image-rendering: crisp-edges;
   image-rendering: pixelated;
-  opacity: 0.88;
-  animation: game-appear 620ms steps(8) both;
+  opacity: 0.9;
 }
 .game-start::after {
   background:
@@ -388,22 +387,37 @@ html.has-js .game-modes {
   font: 650 0.72rem/1.2 var(--mono);
   letter-spacing: 0.02em;
 }
-@keyframes game-appear { from { opacity: 0; } }
-@keyframes title-arrive { from { opacity: 0; transform: translateY(8px); } }
+@keyframes title-arrive { from { opacity: 0; transform: translateY(6px); } }
 @media (max-width: 560px) {
-  .game-start { padding-inline: 14px; }
-  .game-start-card { padding: 15px 13px 17px; margin-bottom: 0; }
-  html.has-js .game-modes { grid-template-columns: 1fr; gap: 11px; margin-top: 15px; }
+  .game-start {
+    padding-inline: 14px;
+    background-color: #1c353a;
+  }
+  .game-start::before {
+    background-position: center 6%;
+    background-size: 168% auto;
+    background-color: #1c353a;
+  }
+  .game-start::after {
+    background:
+      linear-gradient(180deg, #09192626 0%, #09192614 28%, #081c1fb8 54%, #07191bf0 100%);
+  }
+  .game-start-card {
+    padding: 14px 13px 16px;
+    margin-block: auto 0;
+    background: linear-gradient(180deg, #0b232994 0%, #081e1dd9 100%);
+  }
+  html.has-js .game-modes { grid-template-columns: 1fr; gap: 10px; margin-top: 13px; }
   .glass-mode-btn {
-    min-height: 60px;
+    min-height: 58px;
     grid-template-columns: 36px minmax(0, 1fr);
     justify-items: start;
     align-items: center;
     gap: 12px;
-    padding: 10px 14px 11px;
+    padding: 9px 14px 10px;
     text-align: left;
   }
-  .title-name { font-size: clamp(2.05rem, 10.6vw, 3.6rem); }
+  .title-name { font-size: clamp(2rem, 10.4vw, 3.4rem); }
 }
 html:not(.has-js) body.inicio .game-start { min-height: auto; }
 body.inicio .studio-shell { width: min(1360px, 100%); margin-inline: auto; }
