@@ -1,0 +1,323 @@
+/* Fuente pixel original del sitio (art/fuente/generar-fuente.mjs). Nítida en múltiplos de 10 px: 10, 20, 30, 40. */
+@font-face {
+  font-family: 'HQ Pixel';
+  src: url('./fonts/hq-pixel.woff') format('woff');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Intro en pixel art: la escribe el agente de intro. */
+
+/* ==========================================================================
+   Pantalla de título en pixel art
+   --u = tamaño de un píxel de la fuente del logotipo (font-size = 10 × --u, siempre entero).
+   Todo lo demás usa 20 px (píxel de 2 px) o 30/40 px para que la fuente se vea nítida.
+   ========================================================================== */
+body.inicio .game-start {
+  --u: 6px;
+  --ink: #1a0f24;
+  --wine: #8a2f4a;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0;
+  padding:
+    max(28px, calc(env(safe-area-inset-top) + 16px))
+    max(16px, env(safe-area-inset-right))
+    max(20px, calc(env(safe-area-inset-bottom) + 12px))
+    max(16px, env(safe-area-inset-left));
+  background: #1d1038;
+}
+body.inicio .game-start::before {
+  background: url("./assets/world/v2/jardin.png") 50% 58% / cover no-repeat;
+  image-rendering: pixelated;
+  animation: none !important;
+  transform: none !important;
+}
+/* Viñeta en bandas escalonadas (sin degradados suaves) para que el texto se lea sobre el jardín */
+body.inicio .game-start::after {
+  background:
+    linear-gradient(180deg,
+      #120a24b8 0 10%, #120a2485 10% 16%, #120a2452 16% 22%, #120a2426 22% 28%, transparent 28%,
+      transparent 66%, #120a2426 66% 72%, #120a2452 72% 79%, #120a2485 79% 87%, #120a24b8 87%);
+}
+.title-petals {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+
+/* Logotipo */
+body.inicio .title-logo {
+  position: relative;
+  margin: 0;
+  display: grid;
+  justify-items: center;
+  gap: calc(var(--u) * 1);
+  text-align: center;
+  font-family: 'HQ Pixel', ui-monospace, monospace;
+  font-weight: 400;
+  color: var(--ink);
+}
+.logo-name {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  font-size: calc(var(--u) * 10);
+  line-height: 1.2;
+  text-transform: uppercase;
+  letter-spacing: 0;
+}
+.logo-line {
+  position: relative;
+  display: block;
+  color: var(--ink);
+  text-shadow:
+    calc(var(--u) * -1) 0 0 var(--ink), var(--u) 0 0 var(--ink), 0 calc(var(--u) * -1) 0 var(--ink), 0 var(--u) 0 var(--ink),
+    calc(var(--u) * -1) calc(var(--u) * -1) 0 var(--ink), var(--u) calc(var(--u) * -1) 0 var(--ink),
+    calc(var(--u) * -1) var(--u) 0 var(--ink), var(--u) var(--u) 0 var(--ink),
+    0 calc(var(--u) * 2) 0 var(--ink), var(--u) calc(var(--u) * 2) 0 var(--ink), calc(var(--u) * -1) calc(var(--u) * 2) 0 var(--ink);
+}
+/* Cara del texto: bandas ámbar alineadas a las filas de píxeles + destello que cruza cada pocos segundos */
+.logo-line::after {
+  content: attr(data-text);
+  content: attr(data-text) / "";
+  position: absolute;
+  inset: 0;
+  color: transparent;
+  text-shadow: none;
+  background:
+    linear-gradient(100deg, transparent 0 44%, #fffbe8 44% 50%, transparent 50%) no-repeat,
+    linear-gradient(180deg, #fff1b8 0 calc(var(--u) * 5), #ffd25e 0 calc(var(--u) * 7), #ffa83a 0 calc(var(--u) * 9), #ee7428 0);
+  background-size: 300% 100%, 100% 100%;
+  background-position: 100% 0, 0 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .logo-line::after { animation: logo-shine 6s steps(1) 1.2s infinite; }
+  .logo-line + .logo-line::after { animation-delay: 1.32s; }
+}
+@keyframes logo-shine {
+  0% { background-position: 100% 0, 0 0; }
+  2% { background-position: 88% 0, 0 0; }
+  4% { background-position: 76% 0, 0 0; }
+  6% { background-position: 64% 0, 0 0; }
+  8% { background-position: 52% 0, 0 0; }
+  10% { background-position: 40% 0, 0 0; }
+  12% { background-position: 28% 0, 0 0; }
+  14% { background-position: 16% 0, 0 0; }
+  16% { background-position: 4% 0, 0 0; }
+  18%, 100% { background-position: 0% 0, 0 0; }
+}
+.logo-sub {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: calc(var(--u) * 2);
+  color: #ffe1ec;
+  font-size: 20px;
+  line-height: 24px;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  text-shadow:
+    -2px 0 0 var(--ink), 2px 0 0 var(--ink), 0 -2px 0 var(--ink), 0 2px 0 var(--ink),
+    -2px -2px 0 var(--ink), 2px -2px 0 var(--ink), -2px 2px 0 var(--ink), 2px 2px 0 var(--ink),
+    0 4px 0 var(--ink), 2px 4px 0 var(--ink), -2px 4px 0 var(--ink);
+}
+.logo-sub::before, .logo-sub::after {
+  content: "";
+  width: 24px;
+  height: 4px;
+  background: #ffb04a;
+  box-shadow: 0 -2px 0 var(--ink), 0 2px 0 var(--ink), -2px 0 0 var(--ink), 2px 0 0 var(--ink), 0 4px 0 var(--ink);
+}
+.logo-sub::before { margin-right: 0.4em; }
+
+/* La propuesta de valor queda para lectores de pantalla y buscadores */
+html.has-js body.inicio .game-tagline {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  margin: 0;
+}
+
+/* Bloque «Entrar» + pista */
+html.has-js body.inicio .game-enter, body.inicio .game-enter {
+  margin-top: auto;
+  align-self: center;
+  display: grid !important;
+  justify-items: center;
+  gap: 18px !important;
+}
+body.inicio .game-start .enter-btn {
+  --px: 4px;
+  min-width: 0;
+  min-height: 0;
+  height: 76px;
+  padding: 0 36px 0 30px;
+  gap: 16px;
+  font-family: 'HQ Pixel', ui-monospace, monospace !important;
+  font-weight: 400 !important;
+  font-size: 40px !important;
+  line-height: 48px;
+  letter-spacing: 0.1em;
+  text-shadow: 4px 4px 0 #ffe29a;
+}
+body.inicio .game-start .enter-btn span { margin-right: -0.1em; }
+body.inicio .game-start .enter-btn svg { width: 30px; height: 30px; }
+body.inicio .game-start .enter-btn::before {
+  left: -48px;
+  font: 400 40px/1 'HQ Pixel', ui-monospace, monospace;
+  text-shadow: 4px 4px 0 var(--ink);
+}
+body.inicio .game-start .enter-hint {
+  margin: 0;
+  padding: 0 !important;
+  max-width: 100%;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  color: #fff3d6;
+  font: 400 20px/24px 'HQ Pixel', ui-monospace, monospace !important;
+  letter-spacing: 0;
+  text-align: center;
+  text-shadow:
+    -2px 0 0 var(--ink), 2px 0 0 var(--ink), 0 -2px 0 var(--ink), 0 2px 0 var(--ink),
+    -2px -2px 0 var(--ink), 2px -2px 0 var(--ink), -2px 2px 0 var(--ink), 2px 2px 0 var(--ink),
+    0 4px 0 var(--ink);
+}
+
+/* Accesos rápidos */
+body.inicio .game-quick {
+  margin-top: 26px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 18px;
+}
+body.inicio .game-start .quick-link {
+  --px: 2px;
+  min-height: 48px;
+  padding: 0 16px !important;
+  gap: 10px;
+  margin-bottom: 6px;
+  font-family: 'HQ Pixel', ui-monospace, monospace !important;
+  font-weight: 400 !important;
+  font-size: 20px !important;
+  line-height: 24px;
+  letter-spacing: 0.1em;
+}
+body.inicio .game-start .quick-link svg { width: 20px; height: 20px; }
+body.inicio .game-hint { font-family: 'HQ Pixel', ui-monospace, monospace; font-weight: 400; font-size: 20px; line-height: 24px; }
+html:not(.has-js) body.inicio .game-quick { margin-top: auto; }
+
+/* Tamaños: el logotipo crece por saltos enteros */
+@media (max-width: 359px) {
+  body.inicio .game-start { --u: 5px; }
+  body.inicio .game-start .enter-btn { font-size: 30px !important; height: 64px; padding: 0 26px 0 22px; }
+  body.inicio .game-start .enter-btn::before { left: -36px; font-size: 30px; }
+  body.inicio .game-start .quick-link { padding: 0 12px !important; }
+}
+@media (min-width: 600px) {
+  body.inicio .game-start { --u: 5px; }
+  .logo-name { flex-direction: row; gap: 0 calc(var(--u) * 6); }
+}
+@media (min-width: 760px) and (min-height: 700px) {
+  body.inicio .game-start { --u: 6px; padding-top: 48px; }
+}
+@media (min-width: 1000px) and (min-height: 700px) {
+  body.inicio .game-start { --u: 8px; padding-top: 56px; padding-bottom: 40px; }
+  .logo-sub { font-size: 30px; line-height: 36px; margin-top: calc(var(--u) * 2); }
+  .logo-sub::before, .logo-sub::after { width: 36px; height: 6px; box-shadow: 0 -3px 0 var(--ink), 0 3px 0 var(--ink), -3px 0 0 var(--ink), 3px 0 0 var(--ink), 0 6px 0 var(--ink); }
+  .logo-sub {
+    gap: 18px;
+    text-shadow:
+      -3px 0 0 var(--ink), 3px 0 0 var(--ink), 0 -3px 0 var(--ink), 0 3px 0 var(--ink),
+      -3px -3px 0 var(--ink), 3px -3px 0 var(--ink), -3px 3px 0 var(--ink), 3px 3px 0 var(--ink),
+      0 6px 0 var(--ink), 3px 6px 0 var(--ink), -3px 6px 0 var(--ink);
+  }
+}
+@media (min-width: 1600px) and (min-height: 960px) {
+  body.inicio .game-start { --u: 10px; }
+}
+/* Horizontal bajo (teléfono acostado): todo más compacto */
+@media (max-height: 520px) and (orientation: landscape) {
+  body.inicio .game-start { --u: 4px; padding-top: max(16px, calc(env(safe-area-inset-top) + 8px)); padding-bottom: max(12px, calc(env(safe-area-inset-bottom) + 8px)); }
+  .logo-name { flex-direction: row; gap: 0 calc(var(--u) * 6); }
+  .logo-sub { margin-top: calc(var(--u) * 1); }
+  html.has-js body.inicio .game-enter { gap: 12px !important; }
+  body.inicio .game-start .enter-btn { font-size: 30px !important; height: 60px; padding: 0 26px 0 22px; }
+  body.inicio .game-start .enter-btn::before { left: -38px; font-size: 30px; }
+  body.inicio .game-quick { margin-top: 14px; }
+}
+
+/* ==========================================================================
+   Intro en pixel art (canvas a baja resolución escalado sin suavizado)
+   ========================================================================== */
+.intro-pixel {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  background: transparent;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+.intro-pixel[hidden] { display: none; }
+.intro-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+}
+.intro-skip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: max(20px, calc(env(safe-area-inset-bottom) + 12px));
+  margin: 0;
+  padding: 0 16px;
+  color: #fff3d6;
+  font: 400 20px/24px 'HQ Pixel', ui-monospace, monospace;
+  text-align: center;
+  text-shadow:
+    -2px 0 0 #1a0f24, 2px 0 0 #1a0f24, 0 -2px 0 #1a0f24, 0 2px 0 #1a0f24,
+    -2px -2px 0 #1a0f24, 2px -2px 0 #1a0f24, -2px 2px 0 #1a0f24, 2px 2px 0 #1a0f24, 0 4px 0 #1a0f24;
+  opacity: 0;
+}
+.intro-pixel.is-playing .intro-skip { animation: intro-skip 1.6s steps(1) 0.3s infinite; }
+.intro-pixel.is-quick.is-playing .intro-skip { animation-delay: 0.3s; }
+.intro-pixel.is-leaving .intro-skip { display: none; }
+.intro-pixel.is-leaving { pointer-events: none; cursor: default; }
+@keyframes intro-skip { 0%, 70% { opacity: 1; } 71%, 100% { opacity: 0.35; } }
+/* Movimiento reducido: escena fija con fundido simple */
+.intro-pixel.is-static { background: #1d1038; }
+.intro-pixel.is-static.is-playing { animation: intro-fade-in 300ms ease-out both; }
+.intro-pixel.is-static.is-playing .intro-skip { animation: none; opacity: 1; }
+.intro-pixel.is-static.is-leaving { animation: none; opacity: 0; transition: opacity 300ms ease-in; }
+@keyframes intro-fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* Pista equilibrada y accesos rápidos en una sola fila en teléfonos */
+body.inicio .game-start .enter-hint { text-wrap: balance; }
+@media (max-width: 459px) {
+  body.inicio .game-quick { gap: 10px 10px; flex-wrap: nowrap; }
+  body.inicio .game-start .quick-link { padding: 0 12px !important; gap: 8px; letter-spacing: 0; }
+  body.inicio .game-start .quick-link svg { display: none; }
+}
+
+/* Sin JS, «Entrar» no puede abrir el recorrido: se oculta y quedan los accesos directos. */
+html:not(.has-js) body.inicio .game-enter { display: none !important; }

@@ -1,0 +1,82 @@
+/* Estilos del mundo v2 (contador, avisos, enlaces del diálogo y pines del póster).
+   Se carga después de studio.css e intro.css; solo añade o ajusta lo propio del mundo v2. */
+
+/* Póster sin JS: el arte v2 mide 512×288 y cada pin trae su posición en el fragmento. */
+.studio-poster { aspect-ratio: 512 / 288; }
+.studio-map .map-pin[style] { left: var(--pin-x); top: var(--pin-y); }
+
+/* Contador «Descubiertos x/N»: solo durante el recorrido. */
+.hud-count { display: none; }
+.has-canvas.is-exploring .hud-count:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 5px 9px;
+  border: 2px solid #ffe29a80;
+  background: #1b1426e6;
+  color: #fff3d6;
+  box-shadow: 2px 2px 0 #0a071090;
+  font: 700 0.72rem/1 var(--pixel);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  clip-path: var(--px-corners);
+}
+.hud-count [data-discover-num] { color: var(--ambar); font-variant-numeric: tabular-nums; }
+.hud-count.is-complete { border-color: var(--ambar); }
+.hud-count.is-complete [data-discover-num] { color: var(--ambar-soft); }
+.has-canvas.is-exploring .studio-title-bar { gap: 6px; }
+
+/* Aviso pixel al descubrir algo nuevo. */
+.discover-toast[hidden] { display: none; }
+.discover-toast {
+  position: absolute;
+  z-index: 3;
+  top: calc(max(12px, env(safe-area-inset-top)) + 58px);
+  left: 50%;
+  max-width: min(440px, calc(100% - 32px));
+  margin: 0;
+  padding: 8px 12px;
+  transform: translateX(-50%);
+  border: 2px solid var(--night);
+  background: var(--ambar);
+  color: var(--night);
+  box-shadow: inset 0 -3px 0 var(--ambar-2), 3px 3px 0 #0a0710b3;
+  clip-path: var(--px-corners);
+  font: 700 0.8rem/1.3 var(--pixel);
+  text-align: center;
+  pointer-events: none;
+}
+.discover-toast.is-special { background: var(--sakura-soft); box-shadow: inset 0 -3px 0 var(--sakura), 3px 3px 0 #0a0710b3; }
+.discover-toast.is-in { animation: discover-in 2.6s steps(8, end) both; }
+.discover-toast.is-special.is-in { animation-duration: 4.2s; }
+@keyframes discover-in {
+  0% { opacity: 0; transform: translate(-50%, -8px); }
+  8%, 86% { opacity: 1; transform: translate(-50%, 0); }
+  100% { opacity: 0; transform: translate(-50%, -4px); }
+}
+
+/* Enlace del diálogo: «Ver el proyecto →». */
+.pixel-dialog-link[hidden] { display: none; }
+.pixel-dialog-link {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-top: 2px;
+  padding: 0 12px;
+  border: 2px solid var(--night);
+  background: var(--ambar);
+  color: var(--night);
+  box-shadow: inset 0 -3px 0 var(--ambar-2), 2px 2px 0 #0a0710;
+  font: 700 0.85rem/1 var(--pixel);
+  text-decoration: none;
+  cursor: pointer;
+}
+.pixel-dialog-link:hover { background: var(--ambar-soft); }
+.pixel-dialog-link:focus-visible { outline: 3px solid var(--ambar-soft); outline-offset: 2px; }
+
+@media (max-width: 420px) {
+  .has-canvas.is-exploring .hud-count-label { display: none; }
+}
