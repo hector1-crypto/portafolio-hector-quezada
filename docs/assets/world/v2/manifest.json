@@ -1,0 +1,455 @@
+{
+  "version": 2,
+  "escala": "Todas las piezas están a la densidad de las escenas de 512x288: 1 px de PNG = 1 px de escena. Dibujar con imageSmoothingEnabled = false y a escala entera.",
+  "referencia": {
+    "muroFondoCasa": "≈43–45 px de alto",
+    "personaje": "22x44"
+  },
+  "procesado": "Fondo blanco quitado por relleno desde bordes + limpieza de halos; rejilla de arte detectada y re-muestreada cuando fue consistente; reducción por área; colores fijados a la paleta del original; contorno oscurecido; ≤32 colores por objeto; alfa binaria (0/255).",
+  "frente": [
+    {
+      "zona": "cerezo grande (derecha), copa",
+      "filtro": "copa",
+      "poligono": [
+        [
+          420,
+          28
+        ],
+        [
+          512,
+          28
+        ],
+        [
+          512,
+          172
+        ],
+        [
+          430,
+          172
+        ],
+        [
+          384,
+          160
+        ],
+        [
+          384,
+          62
+        ],
+        [
+          420,
+          62
+        ]
+      ]
+    },
+    {
+      "zona": "cerezo joven, copa",
+      "filtro": "copa",
+      "poligono": [
+        [
+          303,
+          146
+        ],
+        [
+          372,
+          146
+        ],
+        [
+          372,
+          189
+        ],
+        [
+          303,
+          189
+        ]
+      ]
+    },
+    {
+      "zona": "arbol arriba-izquierda, copa",
+      "filtro": "copa",
+      "poligono": [
+        [
+          0,
+          0
+        ],
+        [
+          229,
+          0
+        ],
+        [
+          229,
+          20
+        ],
+        [
+          186,
+          32
+        ],
+        [
+          175,
+          48
+        ],
+        [
+          60,
+          48
+        ],
+        [
+          52,
+          105
+        ],
+        [
+          0,
+          105
+        ]
+      ]
+    },
+    {
+      "zona": "farol de piedra: remate, techo y caja de luz",
+      "filtro": "piedra",
+      "poligono": [
+        [
+          170,
+          159
+        ],
+        [
+          179,
+          159
+        ],
+        [
+          179,
+          166
+        ],
+        [
+          183,
+          166
+        ],
+        [
+          193,
+          171
+        ],
+        [
+          193,
+          178
+        ],
+        [
+          186,
+          180
+        ],
+        [
+          186,
+          195
+        ],
+        [
+          164,
+          195
+        ],
+        [
+          164,
+          180
+        ],
+        [
+          157,
+          178
+        ],
+        [
+          157,
+          171
+        ],
+        [
+          167,
+          166
+        ],
+        [
+          170,
+          166
+        ]
+      ]
+    },
+    {
+      "zona": "puente: barandal izquierdo",
+      "filtro": "madera",
+      "poligono": [
+        [
+          212,
+          221
+        ],
+        [
+          225,
+          221
+        ],
+        [
+          225,
+          281
+        ],
+        [
+          212,
+          281
+        ]
+      ]
+    },
+    {
+      "zona": "puente: barandal derecho",
+      "filtro": "madera",
+      "poligono": [
+        [
+          283,
+          221
+        ],
+        [
+          296,
+          221
+        ],
+        [
+          296,
+          281
+        ],
+        [
+          283,
+          281
+        ]
+      ]
+    }
+  ],
+  "otros": {
+    "studio-poster.webp": "../../studio-poster.webp (512x288, jardín v2)",
+    "portada-social.jpg": "../../../portada-social.jpg (1200x630)"
+  },
+  "items": [
+    {
+      "file": "jardin.png",
+      "width": 512,
+      "height": 288,
+      "scene": "escena",
+      "note": "Fondo de la escena exterior «jardin» (512x288, ≤96 colores). Reemplaza a assets/world/jardin.png."
+    },
+    {
+      "file": "casa.png",
+      "width": 512,
+      "height": 288,
+      "scene": "escena",
+      "note": "Fondo de la escena interior «casa» (512x288, ≤96 colores). Muro del fondo ≈ y 40–85; tatami a la izquierda, duela a la derecha, entrada al centro abajo."
+    },
+    {
+      "file": "jardin-frente.png",
+      "width": 512,
+      "height": 288,
+      "scene": "capa-frontal",
+      "note": "Capa frontal del jardín: dibujar en (0,0) encima del personaje. Contiene copas de cerezos (grande derecho, joven y arriba-izquierda), remate/techo/caja de luz del farol y los barandales del puente."
+    },
+    {
+      "file": "props/escritorio.png",
+      "width": 72,
+      "height": 46,
+      "scene": "casa",
+      "note": "Escritorio de dos monitores; estación principal de código/proyectos, sobre la duela, centrado contra el muro del fondo."
+    },
+    {
+      "file": "props/cojin.png",
+      "width": 18,
+      "height": 13,
+      "scene": "casa",
+      "note": "Zabuton frente al escritorio o sobre el tatami (recorte de hoja-taller)."
+    },
+    {
+      "file": "props/pergamino.png",
+      "width": 14,
+      "height": 30,
+      "scene": "casa",
+      "note": "Pergamino colgante «創» en el muro del fondo (sobre el tatami)."
+    },
+    {
+      "file": "props/librero.png",
+      "width": 33,
+      "height": 50,
+      "scene": "casa",
+      "note": "Librero contra el muro (lado del tatami o esquina). Figura de terceros del estante inferior sustituida por tres libros originales pintados a mano."
+    },
+    {
+      "file": "props/brazo-robotico.png",
+      "width": 35,
+      "height": 40,
+      "scene": "casa",
+      "note": "Banco de trabajo con brazo robótico; estación de robótica/hardware."
+    },
+    {
+      "file": "props/tomo.png",
+      "width": 19,
+      "height": 23,
+      "scene": "casa",
+      "note": "Robot TOMO (versión naranja) en el piso; estación del caso Tomo."
+    },
+    {
+      "file": "props/bonsai-lampara.png",
+      "width": 30,
+      "height": 27,
+      "scene": "casa",
+      "note": "Bonsái + lámpara andon (recorte de hoja-taller); decoración de esquina."
+    },
+    {
+      "file": "props/arcade.png",
+      "width": 28,
+      "height": 45,
+      "scene": "casa",
+      "note": "Arcade; estación de ASCII Royale / juegos."
+    },
+    {
+      "file": "props/impresora-3d.png",
+      "width": 21,
+      "height": 28,
+      "scene": "casa",
+      "note": "Impresora 3D; estación de fabricación (Tomo impresión)."
+    },
+    {
+      "file": "props/pared-proyectos.png",
+      "width": 128,
+      "height": 42,
+      "scene": "casa",
+      "note": "Pared de proyectos con 6 cuadros iluminados; a lo ancho del muro del fondo de la duela (galería)."
+    },
+    {
+      "file": "props/mapa-estelar.png",
+      "width": 38,
+      "height": 25,
+      "scene": "casa",
+      "note": "Mapa estelar colgado en el muro; estación de proyectos espaciales/visión."
+    },
+    {
+      "file": "props/maqueta-casa.png",
+      "width": 42,
+      "height": 22,
+      "scene": "casa",
+      "note": "Maqueta de casa moderna sobre tablero; estación de arquitectura/3D."
+    },
+    {
+      "file": "props/dock-apple.png",
+      "width": 17,
+      "height": 18,
+      "scene": "casa",
+      "note": "Base con iPhone y Apple Watch; va encima de una mesa o del escritorio (apps Apple)."
+    },
+    {
+      "file": "props/hilo-rojo.png",
+      "width": 18,
+      "height": 13,
+      "scene": "casa",
+      "note": "Carrete de hilo rojo en charola; estación de Threads / conexiones."
+    },
+    {
+      "file": "props/tablet-atlas.png",
+      "width": 21,
+      "height": 16,
+      "scene": "casa",
+      "note": "Tablet en atril; estación de Atlas."
+    },
+    {
+      "file": "props/buzon.png",
+      "width": 22,
+      "height": 34,
+      "scene": "jardin",
+      "note": "Buzón v2 para contacto; en el jardín junto al camino (reemplaza assets/world/buzon.png)."
+    },
+    {
+      "file": "props/ikebana.png",
+      "width": 20,
+      "height": 40,
+      "scene": "?",
+      "note": "Pieza dibujada a mano en otro paso del flujo (no proviene de art/nuevos)."
+    },
+    {
+      "file": "props/koi-kohaku.png",
+      "width": 72,
+      "height": 9,
+      "scene": "?",
+      "note": "Pieza dibujada a mano en otro paso del flujo (no proviene de art/nuevos)."
+    },
+    {
+      "file": "props/koi-showa.png",
+      "width": 72,
+      "height": 9,
+      "scene": "?",
+      "note": "Pieza dibujada a mano en otro paso del flujo (no proviene de art/nuevos)."
+    },
+    {
+      "file": "props/maqueta-bloques.png",
+      "width": 34,
+      "height": 30,
+      "scene": "?",
+      "note": "Pieza dibujada a mano en otro paso del flujo (no proviene de art/nuevos)."
+    },
+    {
+      "file": "props/mesa-te-esfera.png",
+      "width": 34,
+      "height": 24,
+      "scene": "?",
+      "note": "Pieza dibujada a mano en otro paso del flujo (no proviene de art/nuevos)."
+    },
+    {
+      "file": "props/monitor-agentes.png",
+      "width": 40,
+      "height": 28,
+      "scene": "?",
+      "note": "Pieza dibujada a mano en otro paso del flujo (no proviene de art/nuevos)."
+    },
+    {
+      "file": "props/nenufares.png",
+      "width": 24,
+      "height": 14,
+      "scene": "?",
+      "note": "Pieza dibujada a mano en otro paso del flujo (no proviene de art/nuevos)."
+    },
+    {
+      "file": "props/noren.png",
+      "width": 34,
+      "height": 16,
+      "scene": "?",
+      "note": "Pieza dibujada a mano en otro paso del flujo (no proviene de art/nuevos)."
+    },
+    {
+      "file": "props/petalo.png",
+      "width": 16,
+      "height": 4,
+      "scene": "?",
+      "note": "Pieza dibujada a mano en otro paso del flujo (no proviene de art/nuevos)."
+    },
+    {
+      "file": "props/pizarra-ia.png",
+      "width": 30,
+      "height": 34,
+      "scene": "?",
+      "note": "Pieza dibujada a mano en otro paso del flujo (no proviene de art/nuevos)."
+    },
+    {
+      "file": "props/servidor-ia.png",
+      "width": 22,
+      "height": 36,
+      "scene": "?",
+      "note": "Pieza dibujada a mano en otro paso del flujo (no proviene de art/nuevos)."
+    },
+    {
+      "file": "props/telar-mantella.png",
+      "width": 36,
+      "height": 28,
+      "scene": "?",
+      "note": "Pieza dibujada a mano en otro paso del flujo (no proviene de art/nuevos)."
+    },
+    {
+      "file": "props/vitrina-kairos.png",
+      "width": 36,
+      "height": 52,
+      "scene": "?",
+      "note": "Pieza dibujada a mano en otro paso del flujo (no proviene de art/nuevos)."
+    },
+    {
+      "file": "props/vitrina-mantis.png",
+      "width": 36,
+      "height": 52,
+      "scene": "?",
+      "note": "Pieza dibujada a mano en otro paso del flujo (no proviene de art/nuevos)."
+    },
+    {
+      "file": "props/vitrina-noblisse.png",
+      "width": 36,
+      "height": 52,
+      "scene": "?",
+      "note": "Pieza dibujada a mano en otro paso del flujo (no proviene de art/nuevos)."
+    }
+  ]
+}
